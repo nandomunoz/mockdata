@@ -15,6 +15,7 @@ export default {
   label: 'CSV',
   ext: 'csv',
   mime: 'text/csv',
+  bom: true,
   chunk,
   serialize: (rows, o) => chunk(rows, o, true),
 };

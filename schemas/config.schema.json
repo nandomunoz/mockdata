@@ -69,20 +69,24 @@
       "enum": [
         "json",
         "csv",
+        "csv-es",
         "ndjson",
         "tsv",
         "sql",
+        "sql-ddl",
         "xml",
         "yaml",
         "markdown",
-        "xlsx",
-        "parquet",
+        "html",
         "js",
         "ts",
         "py",
+        "php",
+        "rb",
         "dbunit",
         "openapi",
-        "html"
+        "xlsx",
+        "parquet"
       ],
       "default": "json"
     },

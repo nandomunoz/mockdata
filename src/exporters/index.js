@@ -14,7 +14,11 @@ import py from './py.js';
 import dbunit from './dbunit.js';
 import openapi from './openapi.js';
 import html from './html.js';
+import csvEs from './csv-es.js';
+import sqlDdl from './sql-ddl.js';
+import php from './php.js';
+import rb from './rb.js';
 
-export const exporters = [json, csv, ndjson, tsv, sql, xml, yaml, markdown, xlsx, parquet, js, ts, py, dbunit, openapi, html];
+export const exporters = [json, csv, csvEs, ndjson, tsv, sql, sqlDdl, xml, yaml, markdown, html, js, ts, py, php, rb, dbunit, openapi, xlsx, parquet];
 
 export const exporterById = (id) => exporters.find((e) => e.id === id) || exporters[0];

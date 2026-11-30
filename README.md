@@ -1,6 +1,6 @@
 # MockData
 
-Generador de datos **sintéticos** para pruebas de QA. Eliges país y campos, decides si documentos, cuentas y teléfonos deben ser imposibles, válidos o inválidos, mezclas casos límite y exportas a JSON, CSV, NDJSON, TSV, SQL, XML, YAML, Markdown, Excel (XLSX), Parquet, HTML, ejemplos OpenAPI 3.1, datasets DBUnit (JUnit) o fixtures de JavaScript, TypeScript y Python.
+Generador de datos **sintéticos** para pruebas de QA. Eliges país y campos, decides si documentos, cuentas y teléfonos deben ser imposibles, válidos o inválidos, mezclas casos límite y exportas a JSON, CSV, NDJSON, TSV, SQL, XML, YAML, Markdown, Excel (XLSX), Parquet, HTML, CSV para Excel en español (punto y coma), SQL con CREATE TABLE, ejemplos OpenAPI 3.1, datasets DBUnit (JUnit) o fixtures de JavaScript, TypeScript, Python, PHP y Ruby: 20 formatos.
 También genera **varias tablas relacionadas** (claves foráneas, cardinalidad, totales calculados) y trae perfiles listos para banca, e-commerce, salud, empleo y telecomunicaciones.
 Hay una web estática y un CLI que comparten el mismo núcleo: con la misma configuración y semilla, los dos dan los mismos bytes.
 
@@ -17,8 +17,9 @@ npm run serve        # python3 -m http.server 8080
 ```
 
 - **Dato**: busca un campo (tecla `/`), copia el valor y pide otro. El país sale del navegador y se cambia en el botón de la derecha.
-- **Perfil**: una persona con todos los campos del país, agrupados por categoría; cada dato, cada grupo o el registro entero se copia con un clic, y el registro se exporta en cualquiera de los 16 formatos (menú «Exportar»). El buscador filtra el perfil. También muestra la ficha de cualquier fila de la tabla, con ‹ › (o ← →) para recorrerlas y, en los perfiles relacionales, el registro padre y los hijos enlazados.
-- **Tabla**: plantillas, perfiles relacionales o campos sueltos; formato, lotes, semilla, modo de los documentos, casos límite y celdas vacías. Vista de texto o de tabla (ordenable por columna y paginada), con copiar y descargar por fila, por lote o tabla, o todo (en segundo plano). Un resumen indica registros, lotes, columnas, tamaño, modo de los documentos y casos límite; en «Más opciones» se elige también la distribución de edades.
+- **Perfil**: una persona con todos los campos del país, agrupados por categoría y con un índice para saltar entre ellas; cada dato se copia con un clic, y cada grupo o el registro entero se copia o descarga en cualquiera de los 20 formatos. El buscador filtra el perfil.
+- **Tabla**: plantillas, perfiles relacionales o campos sueltos (agrupados por categoría); formato, lotes, semilla, validez de los documentos, casos límite, celdas vacías y distribución de edades. Vista de texto con colores y números de línea, o de tabla ordenable y paginada. Al pulsar una fila se abre su ficha en un panel lateral, con ‹ › (o ← →) para recorrerlas y, en los perfiles relacionales, el registro padre y los hijos enlazados.
+- **Exportar**: cada fila, grupo, registro, lote o tabla tiene un menú con «copiar» y «descargar» en los 20 formatos; «Descargar todo» genera todos los lotes o tablas en segundo plano, también en cualquier formato. Un resumen indica registros, lotes, columnas, tamaño, validez y casos límite.
 - **Config CLI** guarda la configuración para `node bin/mockdata.js --config`, y el enlace (`#…`) la reproduce: «Copiar enlace» da los mismos datos en otro navegador.
 
 El tema sigue al sistema; el botón de la cabecera lo fija en claro u oscuro.

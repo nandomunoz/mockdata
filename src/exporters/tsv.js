@@ -11,6 +11,7 @@ export default {
   label: 'TSV (tabulador)',
   ext: 'tsv',
   mime: 'text/tab-separated-values',
+  bom: true,
   chunk,
   serialize: (rows, o) => chunk(rows, o, true),
 };

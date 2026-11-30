@@ -52,3 +52,23 @@ test('HTML escapa celdas', () => {
   assert.match(h, /<td>o'k &lt;&amp;&gt;<\/td><td>3<\/td>/);
   assert.match(h, /<td>x,&quot;y&quot;<\/td><td><\/td>/);
 });
+
+test('CSV para Excel ES usa punto y coma y coma decimal', () => {
+  const rowsN = [{ a: 'x;y', b: 3.5 }];
+  assert.equal(exporterById('csv-es').serialize(rowsN, { columns }), 'a;b\r\n"x;y";3,5\r\n');
+});
+test('SQL con CREATE TABLE declara tipos y NOT NULL', () => {
+  const s = out('sql-ddl');
+  assert.match(s, /^CREATE TABLE "t" \(\n  "a" VARCHAR\(16\) NOT NULL,\n  "b" INTEGER\n\);/);
+  assert.match(s, /INSERT INTO "t"/);
+});
+test('PHP escapa comillas simples y usa null', () => {
+  const p = out('php');
+  assert.match(p, /'a' => 'o\\'k <&>',/);
+  assert.match(p, /'b' => null,/);
+});
+test('Ruby usa nil y comillas simples', () => {
+  const r = out('rb');
+  assert.match(r, /'b' => nil,/);
+  assert.match(r, /\]\.freeze\n$/);
+});
