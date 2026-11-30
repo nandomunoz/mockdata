@@ -231,7 +231,6 @@ function afterCountryChange() {
     renderChips();
     refresh();
   }
-  renderDocs();
 }
 
 // ---------- generación puntual (dato y perfil del hero) ----------
@@ -276,8 +275,44 @@ function renderQuick() {
   $('q-copy-text').textContent = copyLabel;
   $('q-copy-country').replaceChildren(flagEl(state.country), document.createTextNode(' ' + country().name));
   $('q-copy').classList.remove('done');
+  if (!$('picks').children.length || $('picks').dataset.key !== state.country + seedValue() + validity()) {
+    $('picks').dataset.key = state.country + seedValue() + validity();
+    renderPicks();
+  } else $('picks').querySelectorAll('.pick').forEach((b, i) => b.setAttribute('aria-pressed', String(b.title === 'Generar ' + fieldTitle(state.quick))));
   $('q-hint').textContent = 'Semilla «' + seedValue() + '» · valor n.º ' + (state.quickN + 1) + (isDocField(id) ? ' · documentos ' + VALIDITY_LABEL[validity()].toLowerCase() : '');
   syncAdd();
+}
+
+// Atajos bajo la tarjeta del dato: los campos que más se piden, con un valor de ejemplo.
+const PICKS = [
+  'persona.documento', 'persona.nombre_completo', 'persona.email', 'persona.telefono', 'empleo.puesto', 'finanzas.cuenta',
+  'direccion.direccion_completa', 'persona.fecha_nacimiento', 'empresa.razon_social', 'empresa.id_fiscal', 'finanzas.tarjeta', 'internet.ip_v4',
+];
+
+const PICK_LABEL = { 'persona.nombre_completo': 'Nombre', 'empleo.puesto': 'Profesión', 'direccion.direccion_completa': 'Dirección', 'finanzas.tarjeta': 'Tarjeta de prueba', 'empresa.razon_social': 'Empresa' };
+
+function renderPicks() {
+  const c = country();
+  const ids = PICKS.filter((id) => fieldById.has(id) && isAvailable(fieldById.get(id).field, c));
+  let row = {};
+  try {
+    const { plan, row: r } = generateOne(ids, 'atajos');
+    plan.fields.forEach((f) => (row[f.id] = r[f.column]));
+  } catch {
+    row = {};
+  }
+  $('picks').replaceChildren(...ids.map((id) => {
+    const value = show(row[id]);
+    return el('button', {
+      type: 'button', class: 'pick', 'aria-pressed': String(id === state.quick), title: 'Generar ' + fieldTitle(id),
+      onclick: () => {
+        state.quick = id;
+        state.quickN = 0;
+        renderQuick();
+        $('panel-dato').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      },
+    }, el('span', { class: 'pick-label', text: id === 'persona.documento' ? c.docs[0].label : PICK_LABEL[id] || fieldTitle(id) }), el('span', { class: 'pick-value', text: value || '—' }));
+  }));
 }
 
 function syncAdd() {
@@ -317,7 +352,7 @@ function toggleQuickInTable() {
   renderChips();
   refresh();
   syncAdd();
-  toast(state.selected.has(id) ? 'Añadido a la tabla: ' + fieldTitle(id) : 'Quitado de la tabla: ' + fieldTitle(id));
+  toast(state.selected.has(id) ? 'Añadido a la tabla: ' + fieldTitle(id) + '. Míralo en la pestaña «Tabla».' : 'Quitado de la tabla: ' + fieldTitle(id));
 }
 
 // ---------- buscador (combobox) ----------
@@ -403,6 +438,18 @@ function closeList() {
 function choose(i) {
   const f = matches[i];
   if (!f) return;
+  if (state.tab === 'tabla') {
+    if (state.profile) setProfile(null, false);
+    const on = !state.selected.has(f.id);
+    if (on) state.selected.add(f.id);
+    else state.selected.delete(f.id);
+    renderChips();
+    refresh();
+    syncAdd();
+    renderSuggestions(); // la lista sigue abierta para añadir varios seguidos
+    toast((on ? 'Añadido a la tabla: ' : 'Quitado de la tabla: ') + fieldTitle(f.id));
+    return;
+  }
   state.quick = f.id;
   state.quickN = 0;
   $('search').value = '';
@@ -412,8 +459,8 @@ function choose(i) {
 }
 
 // ---------- pestañas Dato | Perfil ----------
-const TABS = ['dato', 'perfil'];
-const PLACEHOLDER = { dato: 'Busca un campo: dni, email, iban, sku...', perfil: 'Filtra el perfil: nombre, email, iban...' };
+const TABS = ['dato', 'perfil', 'tabla'];
+const PLACEHOLDER = { dato: 'Busca un campo: dni, email, iban, sku...', perfil: 'Filtra el perfil: nombre, email, iban...', tabla: 'Añade o quita campos de la tabla: email, iban, fecha...' };
 
 function setTab(name, focus) {
   state.tab = name;
@@ -426,6 +473,8 @@ function setTab(name, focus) {
     $('tab-' + n).tabIndex = on ? 0 : -1;
     $('panel-' + n).hidden = !on;
   }
+  $('quick-picks').hidden = name !== 'dato';
+  if (name === 'tabla' && state.plan && state.mode === 'table') renderOutput();
   filterProfile();
   if (focus) $('tab-' + name).focus();
 }
@@ -733,7 +782,8 @@ function openFormatMenu(anchor, ctx) {
   if (first) first.focus();
 }
 
-const isPhone = () => matchMedia('(max-width: 640px)').matches;
+const PHONE = matchMedia('(max-width: 640px)');
+const isPhone = () => PHONE.matches;
 
 function placeMenu(menu, anchor) {
   if (isPhone()) {
@@ -1076,6 +1126,21 @@ function readHash() {
 }
 
 // ---------- generar y pintar la salida ----------
+// Barra plegable de ajustes (móvil): resume lo elegido en una línea.
+function updateSettingsSummary() {
+  const p = profiles.find((x) => x.id === state.profile);
+  const n = Number($('count').value) || 0;
+  const parts = [
+    p ? p.label : country().name,
+    fmt(n) + (p ? ' filas (principal)' : ' filas') + (!p && batches() > 1 ? ' × ' + batches() + ' lotes' : ''),
+    strip(currentExporter().label),
+    VALIDITY_LABEL[validity()],
+    'semilla ' + seedValue(),
+  ];
+  if (Number($('edge').value)) parts.push($('edge').value + ' % límite');
+  $('settings-summary').textContent = parts.join(' · ');
+}
+
 function setError(msg) {
   state.error = msg;
   $('status').textContent = msg;
@@ -1122,7 +1187,12 @@ function refresh() {
 function doRefresh() {
   const { config, errors } = readConfig();
   $('table-field').hidden = !['sql', 'sql-ddl', 'dbunit'].includes($('format').value);
-  if (errors) return clearOutput(errors.join(' '));
+  updateSettingsSummary();
+  if (errors) {
+    // Con un error, los ajustes se despliegan para que se vea el campo marcado.
+    if (isPhone()) toggleSettings(true);
+    return clearOutput(errors.join(' '));
+  }
   let plan;
   try {
     plan = normalizeConfig(config);
@@ -1208,9 +1278,13 @@ function renderOutput() {
       text = text.slice(0, OUTPUT_LIMIT) + '\n…';
     }
     paintCode(text, lang);
-  } else renderTable(rows, cols);
+  } else if (isPhone()) renderCards(rows, cols);
+  else renderTable(rows, cols);
+  const cards = state.mode === 'table' && isPhone();
   $('output-wrap').hidden = state.mode !== 'text';
-  $('out-table').hidden = state.mode !== 'table';
+  $('out-table').hidden = state.mode !== 'table' || cards;
+  $('out-cards').hidden = !cards;
+  $('cards-bar').hidden = !cards;
   $('pager-bar').hidden = state.mode !== 'table';
   $('out-note').hidden = !notes.length;
   $('out-note').textContent = notes.join(' ');
@@ -1310,9 +1384,15 @@ function renderPager(total, size, pages) {
     onclick: page === null ? null : () => {
       state.page = page;
       renderOutput();
+      if (isPhone()) $('out-cards').scrollIntoView({ block: 'start' });
     },
   });
   const host = $('pager');
+  if (isPhone()) {
+    host.replaceChildren(btn('‹', p > 0 ? p - 1 : null, 'Página anterior'), el('span', { class: 'page-now', text: (p + 1) + ' / ' + pages }), btn('›', p < pages - 1 ? p + 1 : null, 'Página siguiente'));
+    $('pager-info').textContent = (total ? fmt(p * size + 1) : '0') + '–' + fmt(Math.min(total, (p + 1) * size)) + ' de ' + fmt(total);
+    return;
+  }
   host.replaceChildren(btn('«', p > 0 ? 0 : null, 'Primera página'), btn('‹', p > 0 ? p - 1 : null, 'Página anterior'));
   const from = Math.max(0, Math.min(p - 2, pages - 5));
   const to = Math.min(pages - 1, from + 4);
@@ -1364,6 +1444,86 @@ function renderTable(rows, cols) {
   renderPager(rows.length, size, pages);
 }
 
+// Móvil: una tarjeta por registro en vez de una tabla ancha.
+const HIDDEN_COLS = new Set(['synthetic', 'edge_cases']);
+const TITLE_COLS = [['nombre_completo'], ['nombre', 'apellidos'], ['razon_social'], ['producto'], ['plan'], ['concepto'], ['diagnostico']];
+const SUB_COLS = ['email', 'email_corporativo', 'email_empleado', 'email_envio', 'telefono', 'msisdn', 'sku', 'ciudad'];
+const looksId = (c, v) => /(^|_)(id|uuid)$/.test(c) || /^[0-9a-f]{8}-[0-9a-f]{4}-/i.test(String(v));
+
+function cardParts(row, cols) {
+  const visible = cols.filter((c) => !HIDDEN_COLS.has(c));
+  const used = new Set();
+  let title = null;
+  for (const set of TITLE_COLS) {
+    if (set.every((c) => visible.includes(c) && show(row[c]))) {
+      title = set.map((c) => show(row[c])).join(' ');
+      set.forEach((c) => used.add(c));
+      break;
+    }
+  }
+  if (!title) {
+    const c = visible.find((x) => !looksId(x, row[x]) && show(row[x])) || visible[0];
+    title = show(row[c]) || '(vacío)';
+    used.add(c);
+  }
+  const subCol = SUB_COLS.find((c) => visible.includes(c) && !used.has(c) && show(row[c]));
+  if (subCol) used.add(subCol);
+  let rest = visible.filter((c) => !used.has(c));
+  // La columna por la que se ordena va primero; los identificadores, al final.
+  rest = [...rest.filter((c) => c === state.sort.col), ...rest.filter((c) => c !== state.sort.col && !looksId(c, row[c])), ...rest.filter((c) => c !== state.sort.col && looksId(c, row[c]))];
+  return { title, sub: subCol ? show(row[subCol]) : '', fields: rest.slice(0, 4), more: Math.max(0, rest.length - 4) };
+}
+
+function renderCards(rows, cols) {
+  const size = pageSize();
+  const pages = Math.max(1, Math.ceil(rows.length / size));
+  state.page = Math.min(state.page, pages - 1);
+  // Barra de orden
+  const sel = $('card-sort');
+  const opts = ['', ...cols.filter((c) => !HIDDEN_COLS.has(c))];
+  if (sel.dataset.cols !== opts.join(',')) {
+    sel.replaceChildren(...opts.map((c) => el('option', { value: c, text: c || 'Orden original' })));
+    sel.dataset.cols = opts.join(',');
+  }
+  sel.value = state.sort.col || '';
+  const dir = $('card-dir');
+  dir.disabled = !state.sort.col;
+  dir.classList.toggle('desc', state.sort.dir === -1);
+  dir.setAttribute('aria-label', state.sort.dir === -1 ? 'Orden descendente (cambiar)' : 'Orden ascendente (cambiar)');
+
+  const open = $('drawer').open && state.drawer && state.drawer.view === state.view ? state.drawer.index : -1;
+  const frag = document.createDocumentFragment();
+  for (const [row, i] of sortedRows(rows, cols).slice(state.page * size, (state.page + 1) * size)) {
+    const p = cardParts(row, cols);
+    const more = el('button', { type: 'button', class: 'row-btn', title: 'Copiar o descargar', 'aria-label': 'Copiar o descargar la fila ' + (i + 1), 'aria-haspopup': 'menu', html: ICON.dots });
+    more.addEventListener('click', () => rowMenu(more, i));
+    const edge = typeof row.edge_cases === 'string' && row.edge_cases;
+    const card = el('article', { class: 'rcard' + (i === open ? ' current' : ''), tabindex: '0', 'aria-label': 'Fila ' + (i + 1) + ': ' + p.title },
+      el('div', { class: 'rcard-head' },
+        el('span', { class: 'rnum', text: String(i + 1) }),
+        el('div', { class: 'rcard-id' }, el('strong', { class: 'rtitle', text: p.title }), p.sub ? el('span', { class: 'rsub', text: p.sub }) : null),
+        more),
+      p.fields.length ? el('dl', { class: 'rfields' }, ...p.fields.map((c) => el('div', { class: c === state.sort.col ? 'sorted' : false },
+        el('dt', { text: c }), el('dd', { class: show(row[c]) ? false : 'blank', text: show(row[c]) || '(vacío)' })))) : null,
+      el('div', { class: 'rcard-foot' },
+        edge ? el('span', { class: 'redge', title: 'Casos límite en: ' + edge, text: 'caso límite' }) : null,
+        p.more ? el('span', { class: 'rmore', text: '+' + p.more + ' campos' }) : null,
+        el('span', { class: 'ropen', 'aria-hidden': 'true', text: 'Ver ficha ›' })));
+    card.addEventListener('click', (ev) => {
+      if (!ev.target.closest('button')) openRow(i);
+    });
+    card.addEventListener('keydown', (ev) => {
+      if ((ev.key === 'Enter' || ev.key === ' ') && ev.target === card) {
+        ev.preventDefault();
+        openRow(i);
+      }
+    });
+    frag.append(card);
+  }
+  $('out-cards').replaceChildren(frag);
+  renderPager(rows.length, size, pages);
+}
+
 const sizeOf = (data) => {
   const b = typeof data === 'string' ? new Blob([data]).size : data.byteLength;
   return b < 1024 ? b + ' B' : b < 1048576 ? (b / 1024).toFixed(b < 10240 ? 1 : 0) + ' KB' : (b / 1048576).toFixed(1) + ' MB';
@@ -1373,17 +1533,18 @@ const sizeOf = (data) => {
 function renderSummary(exp, rows) {
   const cfg = state.config;
   const c = planCountry();
+  // La clase «aux» marca lo que en el móvil ya se ve en la barra de ajustes.
   const items = [
     ['Registros', fmt(totalRows())],
-    [state.dataset ? 'Tablas' : 'Lotes', String(views())],
+    [state.dataset ? 'Tablas' : 'Lotes', String(views()), !state.dataset && views() < 2],
     ['Columnas', String(currentColumns().length)],
     ['Tamaño', [sizeOf(exp.serialize(rows, exportOptions())), state.dataset ? 'esta tabla' : batches() > 1 ? 'por lote' : ''].filter(Boolean).join(' ') + ' · ' + exp.label],
-    ['País', c.name],
-    ['Documentos', c.level === 'full' ? VALIDITY_LABEL[cfg.validity] : 'Seguros (país básico)'],
-    ['Casos límite', cfg.edgeRate ? cfg.edgeRate + ' %' : 'No'],
+    ['País', c.name, true],
+    ['Documentos', c.level === 'full' ? VALIDITY_LABEL[cfg.validity] : 'Seguros (país básico)', true],
+    ['Casos límite', cfg.edgeRate ? cfg.edgeRate + ' %' : 'No', !cfg.edgeRate],
   ];
   if (cfg.blankRate) items.push(['Vacíos', cfg.blankRate + ' %']);
-  $('summary').replaceChildren(...items.map(([k, v]) => el('div', {}, el('dt', { text: k }), el('dd', { text: v }))));
+  $('summary').replaceChildren(...items.map(([k, v, aux]) => el('div', { class: aux ? 'aux' : false }, el('dt', { text: k }), el('dd', { text: v }))));
 }
 
 // ---------- copiar y descargar ----------
@@ -1477,38 +1638,6 @@ function downloadConfig() {
   toast('Configuración guardada. En la terminal: node bin/mockdata.js --config ' + name);
 }
 
-// ---------- documentos por país ----------
-function renderDocs() {
-  const body = $('doc-rows');
-  body.replaceChildren();
-  $('doc-lede').textContent = 'MockData genera ' + DOCS.length + ' documentos de identidad de ' + countries.length + ' países con su formato real. Por defecto («Seguros») ninguno puede pertenecer a una persona real. Pulsa «Probar» para cargarlo en el generador.';
-  for (const d of DOCS) {
-    const c = countryById(d.c);
-    let sample = '';
-    try {
-      const plan = normalizeConfig({ country: d.c, count: 1, seed: seedValue() + '·doc', fields: [d.id], marker: false, validity: 'safe' });
-      sample = show(Object.values(generateBatch(plan, 0)[0])[0]);
-    } catch { /* sin ejemplo */ }
-    body.append(el('tr', {},
-      el('th', { scope: 'row' }, el('span', { class: 'doc-country' }, flagEl(c.id), document.createTextNode(c.name))),
-      el('td', {}, el('span', { class: 'mono', text: d.label }), el('small', { class: 'mono', text: sample })),
-      el('td', { text: d.format }),
-      el('td', { text: d.control }),
-      el('td', {}, document.createTextNode(d.safe), d.always ? el('small', { text: 'en cualquier modo' }) : null),
-      el('td', {}, el('button', { type: 'button', class: 'pill', text: 'Probar', onclick: () => tryDoc(d) }))));
-  }
-}
-
-function tryDoc(d) {
-  if (d.c !== state.country) setCountry(d.c);
-  state.quick = d.id;
-  state.quickN = 0;
-  if (!state.profile) state.selected.add(d.id);
-  afterCountryChange();
-  setTab('dato');
-  $('search').scrollIntoView({ behavior: 'smooth', block: 'center' });
-}
-
 // ---------- tema y menú ----------
 function toggleTheme() {
   const root = document.documentElement;
@@ -1517,6 +1646,13 @@ function toggleTheme() {
   try {
     localStorage.setItem(THEME_KEY, root.dataset.theme);
   } catch { /* almacenamiento bloqueado */ }
+}
+
+function toggleSettings(open) {
+  const s = $('settings');
+  const on = open ?? !s.classList.contains('open');
+  s.classList.toggle('open', on);
+  $('settings-toggle').setAttribute('aria-expanded', String(on));
 }
 
 function toggleNav(open) {
@@ -1632,7 +1768,6 @@ function bind() {
     refresh();
     renderQuick();
     renderPerson();
-    renderDocs();
   });
   for (const r of $('generator').elements.validity) r.addEventListener('change', () => {
     $('validity-help').textContent = VALIDITY_HELP[validity()];
@@ -1662,6 +1797,22 @@ function bind() {
   });
   $('view-text').addEventListener('click', () => setMode('text'));
   $('view-table').addEventListener('click', () => setMode('table'));
+  $('card-sort').addEventListener('change', () => {
+    state.sort = { col: $('card-sort').value || null, dir: 1 };
+    state.page = 0;
+    renderOutput();
+  });
+  $('card-dir').addEventListener('click', () => {
+    if (!state.sort.col) return;
+    state.sort = { col: state.sort.col, dir: -state.sort.dir };
+    state.page = 0;
+    renderOutput();
+  });
+  // Al girar el móvil o cambiar el tamaño de la ventana se cambia entre tarjetas y tabla.
+  PHONE.addEventListener('change', () => {
+    closeFormatMenu(false);
+    if (state.plan) renderOutput();
+  });
   $('page-size').addEventListener('change', () => {
     state.page = 0;
     renderOutput();
@@ -1724,6 +1875,13 @@ function bind() {
 
   $('theme-btn').addEventListener('click', toggleTheme);
   $('nav-toggle').addEventListener('click', () => toggleNav());
+  $('settings-toggle').addEventListener('click', () => toggleSettings());
+  document.querySelectorAll('a[data-tab]').forEach((a) => a.addEventListener('click', (ev) => {
+    ev.preventDefault();
+    setTab(a.dataset.tab);
+    toggleNav(false);
+    document.querySelector('.tabs').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }));
   $('top-nav').addEventListener('click', (ev) => {
     if (ev.target.closest('a')) toggleNav(false);
   });
@@ -1763,12 +1921,12 @@ function init() {
   if (!state.selected.size) defaultFields();
   $('validity-help').textContent = VALIDITY_HELP[validity()];
   bind();
-  setTab('dato');
+  updateSettingsSummary();
+  setTab(fromHash ? 'tabla' : 'dato');
   renderChips();
   refresh();
   renderQuick();
   renderPerson();
-  renderDocs();
 }
 
 init();

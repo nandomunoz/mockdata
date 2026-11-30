@@ -16,9 +16,11 @@ Abre `index.html` desde un servidor estático (los módulos ES no cargan con `fi
 npm run serve        # python3 -m http.server 8080
 ```
 
-- **Dato**: busca un campo (tecla `/`), copia el valor y pide otro. El país sale del navegador y se cambia en el botón de la derecha.
+La página tiene tres pestañas bajo el buscador (el país sale del navegador y se cambia en el botón de la derecha):
+
+- **Dato**: busca un campo (tecla `/`) o elige uno de los «Campos frecuentes» (documento del país, nombre, email, teléfono, profesión, IBAN…), copia el valor y pide otro.
 - **Perfil**: una persona con todos los campos del país, agrupados por categoría y con un índice para saltar entre ellas; cada dato se copia con un clic, y cada grupo o el registro entero se copia o descarga en cualquiera de los 20 formatos. El buscador filtra el perfil.
-- **Tabla**: plantillas, perfiles relacionales o campos sueltos (agrupados por categoría); formato, lotes, semilla, validez de los documentos, casos límite, celdas vacías y distribución de edades. Vista de texto con colores y números de línea, o de tabla ordenable y paginada. Al pulsar una fila se abre su ficha en un panel lateral, con ‹ › (o ← →) para recorrerlas y, en los perfiles relacionales, el registro padre y los hijos enlazados.
+- **Tabla**: el buscador añade o quita campos; plantillas, perfiles relacionales o campos sueltos (agrupados por categoría); formato, lotes, semilla, validez de los documentos, casos límite, celdas vacías y distribución de edades. Vista de texto con colores y números de línea, o de tabla ordenable y paginada. Al pulsar una fila se abre su ficha en un panel lateral, con ‹ › (o ← →) para recorrerlas y, en los perfiles relacionales, el registro padre y los hijos enlazados.
 - **Exportar**: cada fila, grupo, registro, lote o tabla tiene un menú con «copiar» y «descargar» en los 20 formatos; «Descargar todo» genera todos los lotes o tablas en segundo plano, también en cualquier formato. Un resumen indica registros, lotes, columnas, tamaño, validez y casos límite.
 - **Config CLI** guarda la configuración para `node bin/mockdata.js --config`, y el enlace (`#…`) la reproduce: «Copiar enlace» da los mismos datos en otro navegador.
 
