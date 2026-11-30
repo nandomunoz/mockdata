@@ -17,6 +17,7 @@ const PAGE_SIZES = [25, 50, 100, 200];
 const CHIP_LIMIT = 14; // etiquetas visibles antes de «+N más»
 const BUSY_CELLS = 40000; // a partir de aquí se avisa de que se está generando
 const THEME_KEY = 'mockdata-theme';
+const STATE_KEY = 'mockdata-ajustes'; // últimos ajustes (mismo formato que el enlace compartido)
 const BOM = String.fromCharCode(0xfeff); // Excel lee bien los acentos en CSV/TSV
 
 const ICON = {
@@ -474,6 +475,7 @@ function setTab(name, focus) {
     $('panel-' + n).hidden = !on;
   }
   $('quick-picks').hidden = name !== 'dato';
+  if (state.config) saveSettings(state.config);
   if (name === 'tabla' && state.plan && state.mode === 'table') renderOutput();
   filterProfile();
   if (focus) $('tab-' + name).focus();
@@ -1071,7 +1073,8 @@ function readConfig() {
   return { config: { ...common, country: state.country, count, batches: nb, fields } };
 }
 
-function writeHash(cfg) {
+// Configuración ⇄ parámetros: se usa para guardar en el navegador y para el enlace de «Copiar enlace».
+function configParams(cfg) {
   const p = new URLSearchParams({ s: cfg.seed, n: cfg.count, f: cfg.format, v: cfg.validity });
   if (cfg.profile) p.set('p', cfg.profile);
   else {
@@ -1084,11 +1087,34 @@ function writeHash(cfg) {
   if (cfg.blankRate) p.set('e', cfg.blankRate);
   if (!cfg.marker) p.set('m', '0');
   if (cfg.age.min !== 18 || cfg.age.max !== 85 || cfg.age.distribution !== 'uniform') p.set('a', cfg.age.min + '-' + cfg.age.max + '-' + cfg.age.distribution);
-  history.replaceState(null, '', '#' + p.toString());
+  return p;
 }
 
-function readHash() {
-  const p = new URLSearchParams(location.hash.slice(1));
+const shareUrl = () => location.origin + location.pathname + '#' + configParams(state.config).toString();
+
+function saveSettings(cfg) {
+  try {
+    const p = configParams(cfg);
+    p.set('tab', state.tab);
+    localStorage.setItem(STATE_KEY, p.toString());
+  } catch { /* almacenamiento bloqueado o lleno */ }
+}
+
+// Ajustes iniciales: un enlace compartido (y entonces se limpia la URL) o los guardados en este navegador.
+function loadSettings() {
+  const hash = new URLSearchParams(location.hash.slice(1));
+  if (hash.has('k') || hash.has('p')) {
+    history.replaceState(null, '', location.pathname + location.search);
+    return { params: hash, shared: true };
+  }
+  try {
+    const saved = localStorage.getItem(STATE_KEY);
+    if (saved) return { params: new URLSearchParams(saved), shared: false };
+  } catch { /* sin almacenamiento */ }
+  return null;
+}
+
+function applyParams(p) {
   if (!p.has('k') && !p.has('p')) return false;
   const set = (id, v) => {
     if (v !== null) $(id).value = v;
@@ -1222,7 +1248,7 @@ function doRefresh() {
   fillViewSelect();
   if (state.profile) renderChips();
   renderOutput();
-  writeHash(config);
+  saveSettings(config);
 }
 
 const views = () => (state.dataset ? state.dataset.length : batches());
@@ -1349,6 +1375,7 @@ function highlight(text, lang) {
 }
 
 function paintCode(text, lang) {
+  text = text.replace(/\r\n?/g, '\n'); // CSV usa CRLF: en pantalla, un solo salto (copiar y descargar no cambian)
   const lines = text.split('\n');
   if (lines.length > 1 && lines[lines.length - 1] === '') lines.pop();
   $('gutter').textContent = lines.map((_, i) => i + 1).join('\n');
@@ -1829,7 +1856,7 @@ function bind() {
   }));
   $('download-config').addEventListener('click', downloadConfig);
   $('copy-link').addEventListener('click', async () => {
-    if (await writeClipboard(location.href)) {
+    if (await writeClipboard(shareUrl())) {
       flashBtn($('copy-link'));
       toast('Enlace copiado: reproduce esta configuración y estos mismos datos.');
     }
@@ -1916,13 +1943,16 @@ function init() {
   buildPills();
   state.country = detected.code;
   defaultFields();
-  const fromHash = readHash();
-  setCountry(state.country, { keepFields: fromHash });
+  const loaded = loadSettings();
+  const fromSaved = loaded ? applyParams(loaded.params) : false;
+  setCountry(state.country, { keepFields: fromSaved });
   if (!state.selected.size) defaultFields();
   $('validity-help').textContent = VALIDITY_HELP[validity()];
   bind();
   updateSettingsSummary();
-  setTab(fromHash ? 'tabla' : 'dato');
+  const savedTab = loaded && loaded.params.get('tab');
+  setTab(loaded && loaded.shared ? 'tabla' : TABS.includes(savedTab) ? savedTab : 'dato');
+  if (loaded && loaded.shared) setTimeout(() => toast('Enlace cargado: estos son los mismos datos que se compartieron.'), 300);
   renderChips();
   refresh();
   renderQuick();

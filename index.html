@@ -13,7 +13,7 @@
   try { const t = localStorage.getItem('mockdata-theme'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; } catch (e) {}
 </script>
 <link rel="stylesheet" href="assets/css/site.css?v=0.9.1">
-<script type="module" src="src/ui/main.js?v=0.9.1"></script>
+<script type="module" src="src/ui/main.js?v=0.9.3"></script>
 </head>
 <body>
 <a class="skip" href="#search">Saltar al generador</a>
@@ -238,7 +238,7 @@
                 <button type="button" class="btn sm caret" id="download-all-more" aria-label="Descargar todo en otro formato" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg></button>
               </span>
               <button type="button" class="btn sm" id="download-config" title="Configuración para node bin/mockdata.js --config">Config CLI</button>
-              <button type="button" class="btn sm" id="copy-link" title="Enlace que reproduce esta configuración y estos datos">Copiar enlace</button>
+              <button type="button" class="btn sm" id="copy-link" title="Crea un enlace que reproduce esta configuración y estos datos">Copiar enlace</button>
             </div>
           </div>
         </div>
@@ -308,7 +308,7 @@
   <section class="faq" id="faq" aria-labelledby="faq-title">
     <h2 id="faq-title">Preguntas</h2>
     <details class="qa"><summary>¿Es gratis? ¿Hay límites?</summary><p>Sí, es gratis. En la web, cada lote admite hasta 10.000 filas y la descarga completa hasta 1.000.000 de registros (se genera en segundo plano). Para más, usa la terminal.</p></details>
-    <details class="qa"><summary>¿Qué pasa con mis datos?</summary><p>No se guarda ni se envía nada. La página genera las filas en tu navegador. Solo el tema claro u oscuro se recuerda en este navegador.</p></details>
+    <details class="qa"><summary>¿Qué pasa con mis datos?</summary><p>No se envía nada. La página genera las filas en tu navegador. Solo el tema y tus últimos ajustes (semilla, campos, formato) se guardan en este navegador, para recuperarlos al volver; los datos generados no se guardan.</p></details>
     <details class="qa"><summary>¿Los números de documento son reales?</summary><p>No. En el modo «Seguros» (el predeterminado) cada documento tiene el formato correcto pero es imposible: letra de control errónea, área 000 en el SSN, prefijo QQ en el NINO o rango 999 de pruebas en el NHS. «Válidos» calcula bien el dígito de control, así que por casualidad uno puede coincidir con uno emitido. «Inválidos» falla a propósito, para pruebas negativas. En México, Argentina, Colombia, Chile, Francia, Alemania y Brasil los documentos siempre usan un patrón imposible.</p></details>
     <details class="qa"><summary>¿Por qué se repiten los datos al recargar?</summary><p>Porque la semilla es la misma. Es a propósito: así un fallo se puede reproducir. Pulsa el dado o «Otros datos» para cambiarla.</p></details>
     <details class="qa"><summary>¿Necesito una cuenta?</summary><p>No. No hay registro, ni instalación, ni clave de API.</p></details>
