@@ -123,8 +123,12 @@ const state = {
 
 // ---------- avisos ----------
 let toastTimer = 0;
+// Los diálogos modales van en la capa superior del navegador: lo flotante tiene que vivir dentro del abierto.
+const topHost = () => [...document.querySelectorAll('dialog[open]')].pop() || document.body;
+
 function toast(message, kind = 'ok') {
   const t = $('toast');
+  if (t.parentElement !== topHost()) topHost().append(t);
   t.textContent = message;
   t.dataset.kind = kind;
   t.hidden = false;
@@ -687,9 +691,12 @@ function openFormatMenu(anchor, ctx) {
   menuAnchor = anchor;
   menuCtx = ctx;
   const menu = $('fmt-menu');
+  const host = anchor.closest('dialog[open]') || document.body;
+  if (menu.parentElement !== host) host.append(menu);
   menu.replaceChildren();
   menu.setAttribute('aria-label', 'Exportar: ' + ctx.title);
-  menu.append(el('p', { class: 'fmt-title', text: ctx.title }));
+  menu.append(el('div', { class: 'fmt-top' }, el('p', { class: 'fmt-title', text: ctx.title }),
+    el('button', { type: 'button', class: 'fmt-close', 'aria-label': 'Cerrar', html: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>', onclick: () => closeFormatMenu(true) })));
   for (const a of ctx.extra || []) {
     menu.append(el('button', { type: 'button', role: 'menuitem', class: 'fmt-extra', tabindex: '-1', html: a.icon || '', onclick: () => {
       closeFormatMenu(false);
@@ -719,13 +726,21 @@ function openFormatMenu(anchor, ctx) {
     menu.append(el('div', { class: 'fmt-row' + (e.id === current ? ' current' : '') }, el('span', { class: 'fmt-name', text: e.label }), el('small', { text: '.' + e.ext }), acts));
   }
   menu.hidden = false;
+  menu.classList.toggle('sheet', isPhone());
   anchor.setAttribute('aria-expanded', 'true');
   placeMenu(menu, anchor);
   const first = menu.querySelector('.fmt-row.current [role=menuitem]:not(:disabled)') || menu.querySelector('[role=menuitem]:not(:disabled)');
   if (first) first.focus();
 }
 
+const isPhone = () => matchMedia('(max-width: 640px)').matches;
+
 function placeMenu(menu, anchor) {
+  if (isPhone()) {
+    // En el móvil es una hoja que sube desde abajo (lo coloca el CSS).
+    menu.style.left = menu.style.top = menu.style.maxHeight = '';
+    return;
+  }
   const a = anchor.getBoundingClientRect();
   const w = menu.offsetWidth;
   const h = Math.min(menu.scrollHeight, innerHeight - 24);
@@ -930,7 +945,8 @@ function openPicker() {
   $('fd-search').value = '';
   $('fd-count').textContent = state.selected.size + ' elegidos';
   $('fields-dialog').showModal();
-  $('fd-search').focus();
+  if (!isPhone()) $('fd-search').focus();
+  else $('fd-done').focus();
 }
 function filterPicker() {
   const q = norm($('fd-search').value.trim());
@@ -1566,9 +1582,12 @@ function bind() {
   $('q-add').addEventListener('click', toggleQuickInTable);
   $('country-btn').addEventListener('click', openCountry);
   $('cd-close').addEventListener('click', () => $('country-dialog').close());
-  for (const d of ['country-dialog', 'fields-dialog', 'drawer']) $(d).addEventListener('click', (ev) => {
-    if (ev.target === $(d)) $(d).close();
-  });
+  for (const d of ['country-dialog', 'fields-dialog', 'drawer']) {
+    $(d).addEventListener('click', (ev) => {
+      if (ev.target === $(d)) $(d).close();
+    });
+    $(d).addEventListener('close', () => closeFormatMenu(false));
+  }
 
   recordActions($('panel-perfil'), () => ({ ...state.person, file: 'mockdata_' + state.country + '_perfil-' + (state.personN + 1) }));
   $('panel-perfil').querySelector('[data-act="again"]').addEventListener('click', () => {

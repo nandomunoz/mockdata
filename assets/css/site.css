@@ -763,3 +763,96 @@ main > section.hero { padding: 44px 0 48px; }
   .presets-label { min-width: 0; width: 100%; }
   .p-body { columns: 1; }
 }
+
+
+/* =====================================================================
+   v0.6.1 · móvil: diálogos como hojas, menú inferior y áreas táctiles
+   ===================================================================== */
+/* La cabecera decorativa no debe ensanchar la página (en el móvil movía los diálogos). */
+html, body { overflow-x: clip; }
+.hero::before { left: 50%; right: auto; width: 100vw; transform: translateX(-50%); }
+/* Con una ventana abierta, el fondo no se desplaza. */
+html:has(dialog[open]) { overflow: hidden; }
+
+.fmt-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.fmt-top .fmt-title { margin: 6px 8px; }
+.fmt-close { display: grid; place-items: center; width: 32px; height: 32px; padding: 0; color: var(--muted); background: none; border: 1px solid transparent; border-radius: var(--r); cursor: pointer; }
+.fmt-close:hover { color: var(--ink); border-color: var(--line); }
+
+@media (max-width: 640px) {
+  /* Campos con letra de 16 px: el iPhone no hace zoom al tocarlos. */
+  .field input, .field select, .picker-tools input, .out select, .pager-bar select { font-size: 16px; }
+
+  /* Diálogos: hoja que sube desde abajo, a todo el ancho */
+  .modal {
+    margin: auto 0 0; width: 100vw; max-width: 100vw; max-height: 92dvh;
+    border-left: 0; border-right: 0; border-bottom: 0; border-radius: var(--r) var(--r) 0 0;
+  }
+  .modal[open] { animation: sheet-up .22s ease-out; }
+  @keyframes sheet-up { from { transform: translateY(40px); opacity: .4; } to { transform: none; opacity: 1; } }
+  .modal-box { padding: 14px 16px calc(16px + env(safe-area-inset-bottom)); }
+  .modal-box::before { content: ""; display: block; width: 40px; height: 4px; margin: 0 auto 12px; border-radius: 2px; background: var(--line); }
+  .modal-head h2 { font-size: 24px; }
+  .modal-note { font-size: 13px; margin-bottom: 12px; }
+  .x { width: 40px; height: 40px; }
+  .country-grid { grid-template-columns: 1fr; gap: 6px; }
+  .country-opt { padding: 12px; min-height: 56px; }
+  .modal.wide { height: 100dvh; max-height: 100dvh; border-radius: 0; border-top: 0; }
+  .modal.wide .modal-box { padding-top: 12px; }
+  .modal.wide .modal-box::before { display: none; }
+  .modal-box.flex { max-height: 100dvh; height: 100dvh; }
+  .picker-tools { gap: 8px 14px; }
+  .picker-tools input { flex-basis: 100%; }
+  .picker-groups { columns: 1; }
+  .picker-group .check { padding: 7px 0; }
+  .picker-group .check input { width: 18px; height: 18px; margin-top: 2px; }
+  .modal-foot { position: sticky; bottom: 0; background: var(--surface); padding-bottom: env(safe-area-inset-bottom); }
+  .modal-foot .btn { min-height: 44px; padding: 0 24px; }
+
+  /* Menú de formatos: hoja inferior con el fondo oscurecido */
+  .fmt-menu.sheet {
+    left: 0 !important; right: 0; top: auto !important; bottom: 0; width: auto; max-height: 78dvh !important;
+    padding: 8px 10px calc(10px + env(safe-area-inset-bottom)); border-radius: var(--r) var(--r) 0 0; border-bottom: 0;
+    box-shadow: 0 0 0 100vmax rgb(8 8 12 / .45); animation: sheet-up .2s ease-out;
+  }
+  .fmt-menu.sheet .fmt-close { width: 40px; height: 40px; }
+  .fmt-menu.sheet .fmt-row { padding: 4px 4px 4px 10px; min-height: 48px; }
+  .fmt-menu.sheet .fmt-btn { width: 44px; height: 40px; border-color: var(--line); }
+  .fmt-menu.sheet .fmt-extra { min-height: 48px; }
+
+  /* Panel lateral: pantalla completa, barra fija y áreas táctiles */
+  .drawer { width: 100vw; border-left: 0; }
+  .drawer-bar { padding: 10px 12px; }
+  .drawer-body { padding: 16px 16px calc(24px + env(safe-area-inset-bottom)); }
+  .nav-btn { width: 40px; height: 40px; }
+  .drawer .x { margin-left: auto; }
+
+  /* Lista del buscador: identificador bajo el nombre */
+  .opt { grid-template-columns: minmax(0, 1fr); gap: 2px; padding: 10px 12px; }
+  .opt-name { white-space: normal; }
+  .opt[aria-selected="true"]::after { display: none; }
+
+  /* Áreas táctiles de al menos 36-44 px */
+  .row-btn { width: 36px; height: 36px; }
+  .out-table td, .out-table th { padding-top: 6px; padding-bottom: 6px; }
+  .page-btn { min-width: 38px; height: 38px; }
+  .p-v { padding: 6px 7px; }
+  .chip { padding: 7px 11px; }
+  .pill { padding: 8px 13px; }
+  .toast { bottom: calc(16px + env(safe-area-inset-bottom)); }
+}
+
+
+/* Las etiquetas emergentes solo existen al pasar el ratón o con el foco: invisibles no deben ensanchar la página. */
+.ibtn[data-tip]::after { display: none; }
+.ibtn[data-tip]:hover::after, .ibtn[data-tip]:focus-visible::after { display: block; }
+@media (hover: none) { .ibtn[data-tip]:hover::after { display: none; } }
+.hero::before { left: calc(50% - 50vw); width: 100vw; transform: none; }
+@media (max-width: 640px) {
+  .modal.wide { width: 100vw; max-width: 100vw; }
+}
+
+/* Los textos solo para lectores de pantalla dentro de tablas desplazables se quedan dentro de su contenedor
+   (si no, se posicionan respecto a la página y la ensanchan en el móvil). */
+.table-wrap, .out-table, .output-wrap { position: relative; }
+.visually-hidden { clip-path: inset(50%); margin: -1px; padding: 0; border: 0; }
