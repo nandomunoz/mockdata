@@ -4,14 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>MockData · Generador de datos ficticios para pruebas</title>
-<meta name="description" content="Genera datos de prueba y documentos de identidad ficticios de 10 países en 11 formatos (JSON, CSV, SQL, XLSX, Parquet…). Deterministas por semilla, en tu navegador o desde la terminal.">
+<meta name="description" content="Genera datos de prueba y documentos de identidad ficticios de 10 países en 16 formatos (JSON, CSV, SQL, XLSX, Parquet, OpenAPI…). Deterministas por semilla, en tu navegador o desde la terminal.">
 <meta name="color-scheme" content="light dark">
 <script>
   // Tema elegido por el usuario (si lo hay) antes de pintar; si no, se sigue al sistema.
   try { const t = localStorage.getItem('mockdata-theme'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; } catch (e) {}
 </script>
-<link rel="stylesheet" href="assets/css/site.css?v=0.4.0">
-<script type="module" src="src/ui/main.js?v=0.4.0"></script>
+<link rel="stylesheet" href="assets/css/site.css?v=0.5.0">
+<script type="module" src="src/ui/main.js?v=0.5.0"></script>
 </head>
 <body>
 <a class="skip" href="#search">Saltar al generador</a>
@@ -98,13 +98,12 @@
           <p class="p-sub" id="p-sub"></p>
         </div>
         <div class="p-actions">
-          <button type="button" class="btn primary" id="p-copy">Copiar JSON</button>
-          <span class="split">
-            <label class="visually-hidden" for="p-format">Formato de exportación</label>
-            <select id="p-format" title="Formato del registro"></select>
-            <button type="button" class="btn" id="p-download" title="Descargar este registro en el formato elegido">Exportar</button>
-          </span>
-          <button type="button" class="btn" id="p-again">Otro perfil</button>
+          <button type="button" class="ibtn primary" id="p-copy" aria-label="Copiar JSON" data-tip="Copiar JSON"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M15 9V5.5A1.5 1.5 0 0 0 13.5 4h-8A1.5 1.5 0 0 0 4 5.5v8A1.5 1.5 0 0 0 5.5 15H9"/></svg></button>
+          <div class="menu-wrap">
+            <button type="button" class="ibtn" id="p-download" aria-label="Exportar" data-tip="Exportar" aria-haspopup="menu" aria-expanded="false" aria-controls="p-menu"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg></button>
+            <div class="menu" id="p-menu" role="menu" aria-label="Exportar el registro como" hidden></div>
+          </div>
+          <button type="button" class="ibtn" id="p-again" aria-label="Otro perfil" data-tip="Otro perfil"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.5-4.2L4 9"/><path d="M4 4v5h5"/><path d="M4 13a8 8 0 0 0 14.5 4.2L20 15"/><path d="M20 20v-5h-5"/></svg></button>
         </div>
       </div>
       <div class="p-from" id="p-from" hidden>
@@ -270,7 +269,7 @@
     <div class="grid">
       <article><h3>Diez países</h3><p>Nombres, direcciones, códigos postales, teléfonos, monedas, cuentas y documentos siguen al país que elijas.</p></article>
       <article><h3>Misma semilla, mismos datos</h3><p>La generación es determinista: comparte un enlace o una configuración y otra persona obtiene exactamente las mismas filas, en la web o en la terminal.</p></article>
-      <article><h3>Once formatos</h3><p>JSON, NDJSON, CSV, TSV, SQL INSERT, XML, YAML, Markdown, Excel, Parquet y fixtures de JavaScript.</p></article>
+      <article><h3>Dieciséis formatos</h3><p>JSON, NDJSON, CSV, TSV, SQL INSERT, XML, YAML, Markdown, Excel, Parquet, HTML, ejemplos OpenAPI, datasets DBUnit y fixtures de JavaScript, TypeScript y Python.</p></article>
       <article><h3>Seguro por diseño</h3><p>Emails en example.com, IPs de los bloques de documentación, teléfonos reservados para ficción y documentos que no pueden pertenecer a nadie.</p></article>
       <article><h3>Tablas relacionadas</h3><p>Los perfiles generan varias tablas enlazadas (clientes, pedidos, líneas…) con claves foráneas coherentes, listas para importar.</p></article>
       <article><h3>Casos límite</h3><p>Mete un porcentaje de valores límite y negativos, o celdas vacías, para probar validaciones y errores.</p></article>

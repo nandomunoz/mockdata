@@ -26,7 +26,8 @@ Opciones:
   -n, --count <n>        registros por lote (por defecto 25)
   -b, --batches <n>      número de lotes (por defecto 1)
   -s, --seed <texto>     semilla; misma semilla y opciones = mismos datos
-  -F, --format <id>      json, csv, ndjson, tsv, sql, xml, yaml, markdown, xlsx, js
+  -F, --format <id>      json, csv, ndjson, tsv, sql, xml, yaml, markdown, xlsx, parquet,
+                         js, ts, py, dbunit, openapi, html (mockdata list formats)
       --validity <modo>  safe (por defecto), valid o invalid
       --blank <0-100>    porcentaje de valores vacíos
       --edge <0-100>     porcentaje de casos límite (añade la columna edge_cases)
