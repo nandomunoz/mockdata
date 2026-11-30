@@ -10,8 +10,8 @@
   // Tema elegido por el usuario (si lo hay) antes de pintar; si no, se sigue al sistema.
   try { const t = localStorage.getItem('mockdata-theme'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; } catch (e) {}
 </script>
-<link rel="stylesheet" href="assets/css/site.css?v=0.3.0">
-<script type="module" src="src/ui/main.js?v=0.3.0"></script>
+<link rel="stylesheet" href="assets/css/site.css?v=0.4.0">
+<script type="module" src="src/ui/main.js?v=0.4.0"></script>
 </head>
 <body>
 <a class="skip" href="#search">Saltar al generador</a>
@@ -99,12 +99,26 @@
         </div>
         <div class="p-actions">
           <button type="button" class="btn primary" id="p-copy">Copiar JSON</button>
-          <button type="button" class="btn" id="p-download" title="Descargar este registro en el formato elegido abajo">Exportar</button>
+          <span class="split">
+            <label class="visually-hidden" for="p-format">Formato de exportación</label>
+            <select id="p-format" title="Formato del registro"></select>
+            <button type="button" class="btn" id="p-download" title="Descargar este registro en el formato elegido">Exportar</button>
+          </span>
           <button type="button" class="btn" id="p-again">Otro perfil</button>
         </div>
       </div>
-      <p class="p-from" id="p-from" hidden><span id="p-from-text"></span> <button type="button" class="link-btn" id="p-from-back">Volver a un perfil suelto</button></p>
+      <div class="p-from" id="p-from" hidden>
+        <span class="p-nav">
+          <button type="button" class="nav-btn" id="p-prev" aria-label="Registro anterior" title="Anterior (←)">‹</button>
+          <span id="p-pos" class="mono"></span>
+          <button type="button" class="nav-btn" id="p-next" aria-label="Registro siguiente" title="Siguiente (→)">›</button>
+        </span>
+        <span id="p-from-text"></span>
+        <span class="spacer"></span>
+        <button type="button" class="link-btn" id="p-from-back">Volver a un perfil suelto</button>
+      </div>
       <p class="p-status" id="p-status" role="status" aria-live="polite">Pulsa cualquier dato para copiarlo.</p>
+      <div id="p-rel-host"></div>
       <div class="p-body" id="p-body"></div>
       <p class="p-empty" id="p-empty" hidden>Ningún dato del perfil coincide.</p>
     </section>
@@ -180,6 +194,9 @@
               <label class="field"><span>Edad mín.</span><input type="number" id="age-min" min="0" max="120" value="18" inputmode="numeric"></label>
               <label class="field"><span>Edad máx.</span><input type="number" id="age-max" min="0" max="120" value="85" inputmode="numeric"></label>
             </div>
+            <label class="field"><span>Distribución de edades</span>
+              <select id="age-dist"><option value="uniform">Uniforme</option><option value="normal">Normal (centrada)</option><option value="skewed">Sesgada (más jóvenes)</option></select>
+            </label>
             <label class="check"><input type="checkbox" id="marker" checked> <span>Añadir la columna <code>synthetic: true</code></span></label>
           </div>
         </details>
@@ -191,6 +208,8 @@
           <legend id="fields-legend">Campos elegidos <small id="field-count"></small></legend>
           <div class="chips" id="fields"></div>
         </fieldset>
+
+        <dl class="summary" id="summary" aria-label="Resumen"></dl>
 
         <div class="out" id="out">
           <div class="out-head">
@@ -209,6 +228,12 @@
           <textarea id="output" class="output" readonly spellcheck="false" rows="22"></textarea>
           <div class="out-table" id="out-table" hidden>
             <table><thead></thead><tbody></tbody></table>
+          </div>
+          <div class="pager-bar" id="pager-bar" hidden>
+            <label class="visually-hidden" for="page-size">Filas por página</label>
+            <select id="page-size"></select>
+            <span class="pager-info" id="pager-info"></span>
+            <nav class="pager" id="pager" aria-label="Páginas"></nav>
           </div>
           <p class="out-note" id="out-note" hidden></p>
           <div class="out-foot">

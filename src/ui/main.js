@@ -12,7 +12,7 @@ const MAX_BATCH = 10000;
 const MAX_TOTAL = 1000000; // descarga completa (worker)
 const MAX_PROFILE_ROOT = 2000; // los perfiles relacionales se generan enteros en la página
 const OUTPUT_LIMIT = 200000; // caracteres que se pintan en el área de texto
-const TABLE_LIMIT = 200; // filas en la vista de tabla
+const PAGE_SIZES = [25, 50, 100, 200]; // filas por página en la vista de tabla
 const THEME_KEY = 'mockdata-theme';
 const BOM = String.fromCharCode(0xfeff); // Excel lee bien los acentos en CSV/TSV
 
@@ -95,12 +95,14 @@ const state = {
   quickN: 0,
   quickValue: '',
   personN: 0,
-  record: null, // { row, meta, title, source }
+  record: null, // { row, meta, source: { what, file, country, view, index } | null }
   recordFromTable: false,
   selected: new Set(),
   profile: null, // id de perfil relacional
   view: 0, // lote o tabla que se muestra
   mode: 'text',
+  sort: { col: null, dir: 1 },
+  page: 0,
   key: '',
   plan: null,
   config: null,
@@ -218,7 +220,8 @@ function generateOne(ids, tag) {
 function readAge() {
   const min = Number($('age-min').value);
   const max = Number($('age-max').value);
-  return Number.isInteger(min) && Number.isInteger(max) && min >= 0 && max <= 120 && min <= max ? { min, max } : { min: 18, max: 85 };
+  const distribution = $('age-dist').value;
+  return Number.isInteger(min) && Number.isInteger(max) && min >= 0 && max <= 120 && min <= max ? { min, max, distribution } : { min: 18, max: 85, distribution };
 }
 
 // ---------- pestaña Dato ----------
@@ -454,7 +457,13 @@ function renderRecord() {
     ? source.what + ' · ' + flagOf(c.id) + ' ' + c.name + (row.email ? ' · ' + row.email : '')
     : 'Perfil ficticio · ' + flagOf(c.id) + ' ' + c.name + doc;
   $('p-from').hidden = !source;
-  if (source) $('p-from-text').textContent = 'Mostrando ' + source.what.toLowerCase() + ' de la tabla de abajo.';
+  if (source) {
+    $('p-from-text').textContent = 'Ficha de la tabla de abajo';
+    const pos = source.view === state.view ? orderPos(source.index) : source.index;
+    $('p-pos').textContent = (pos + 1) + ' / ' + fmt(source.total);
+    $('p-prev').disabled = pos <= 0;
+    $('p-next').disabled = pos >= source.total - 1;
+  }
   $('p-again').textContent = source ? 'Perfil suelto' : 'Otro perfil';
   $('p-status').textContent = 'Pulsa cualquier dato para copiarlo.';
 
@@ -469,6 +478,8 @@ function renderRecord() {
   const body = $('p-body');
   body.replaceChildren();
   profileIndex = [];
+  const rel = source ? relationsBlock(row) : null;
+  $('p-rel-host').replaceChildren(...(rel ? [rel] : []));
   for (const cat of order) {
     const items = groups.get(cat);
     if (!items) continue;
@@ -524,7 +535,7 @@ function filterProfile() {
 
 function exportRecord() {
   const { row, source } = state.record;
-  const exp = exporterById($('format').value);
+  const exp = exporterById($('p-format').value);
   const columns = Object.keys(row);
   const data = exp.serialize([row], { columns, table: tableName() });
   const name = 'mockdata_' + (source ? source.file : state.country + '_perfil-' + (state.personN + 1)) + '.' + exp.ext;
@@ -533,19 +544,86 @@ function exportRecord() {
   $('p-status').textContent = 'Registro exportado en ' + exp.label + ' (' + name + ').';
 }
 
-function openRowInProfile(rowIndex) {
+function openRowInProfile(rowIndex, { scroll = true } = {}) {
   const rows = currentRows();
+  if (rowIndex < 0 || rowIndex >= rows.length) return;
   const row = rows[rowIndex];
   const isDs = Boolean(state.profile);
   const t = isDs ? state.plan.tables[state.view] : null;
   const meta = metaOf(isDs ? t.fields : state.plan.fields);
   const what = isDs ? 'Fila ' + (rowIndex + 1) + ' de «' + t.name + '»' : 'Fila ' + (rowIndex + 1) + (batches() > 1 ? ' del lote ' + (state.view + 1) : '');
   const file = (isDs ? state.profile + '_' + t.name : state.country) + '_fila-' + (rowIndex + 1);
-  state.record = { row, meta, source: { what, file, country: planCountry().id } };
+  state.record = { row, meta, source: { what, file, country: planCountry().id, view: state.view, index: rowIndex, total: rows.length } };
   state.recordFromTable = true;
-  setTab('perfil');
+  if (state.tab !== 'perfil') setTab('perfil');
   renderRecord();
-  $('panel-perfil').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  if (state.mode === 'table') renderOutput(); // resalta la fila abierta
+  if (scroll) $('panel-perfil').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function stepRecord(delta) {
+  const s = state.record && state.record.source;
+  if (!state.recordFromTable || !s) return;
+  if (s.view !== state.view) {
+    state.view = s.view;
+    fillViewSelect();
+    if (state.profile) renderChips();
+  }
+  // Se avanza en el orden que se ve en la tabla (si está ordenada por una columna, en ese orden).
+  const order = sortedRows(currentRows(), currentColumns()).map((p) => p[1]);
+  const pos = order.indexOf(s.index) + delta;
+  if (pos < 0 || pos >= order.length) return;
+  state.page = Math.floor(pos / Number($('page-size').value));
+  openRowInProfile(order[pos], { scroll: false });
+}
+const orderPos = (index) => (state.sort.col ? sortedRows(currentRows(), currentColumns()).findIndex((p) => p[1] === index) : index);
+
+// Registro padre e hijos de una fila de un perfil relacional.
+function relationsBlock(row) {
+  if (!state.dataset || !state.record.source) return null;
+  const tables = state.plan.tables;
+  const me = tables[state.record.source.view];
+  const summary = (t, r) => {
+    const cols = t.columns.filter((c) => c !== t.foreignKey && c !== 'synthetic' && c !== 'edge_cases' && !/^(id|uuid)$/.test(c));
+    return cols.slice(0, 3).map((c) => show(r[c])).filter(Boolean).join(' · ') || t.name;
+  };
+  const groups = [];
+  if (me.parent) {
+    const pi = tables.findIndex((t) => t.name === me.parent);
+    const rows = state.dataset[pi].rows;
+    const index = rows.findIndex((r) => r[me.references] === row[me.foreignKey]);
+    if (index >= 0) groups.push({ title: 'Pertenece a «' + me.parent + '»', items: [{ ti: pi, r: rows[index], index }], total: 1 });
+  }
+  tables.forEach((t, ti) => {
+    if (t.parent !== me.name) return;
+    const kids = [];
+    state.dataset[ti].rows.forEach((r, index) => {
+      if (r[t.foreignKey] === row[t.references]) kids.push({ ti, r, index });
+    });
+    groups.push({ title: '«' + t.name + '» de este registro', items: kids.slice(0, 12), total: kids.length });
+  });
+  if (!groups.length) return null;
+  const box = el('div', { class: 'p-rel' });
+  for (const g of groups) {
+    const list = el('div', { class: 'rel-list' });
+    if (!g.items.length) list.append(el('p', { class: 'rel-none', text: 'Sin registros relacionados.' }));
+    for (const it of g.items) {
+      const t = tables[it.ti];
+      list.append(el('button', {
+        type: 'button', class: 'rel-item', title: 'Abrir la ficha',
+        onclick: () => {
+          state.view = it.ti;
+          fillViewSelect();
+          renderChips();
+          renderOutput();
+          openRowInProfile(it.index, { scroll: false });
+        },
+      }, el('span', { text: summary(t, it.r) }), el('small', { text: t.name + ' · fila ' + (it.index + 1) })));
+    }
+    if (g.total > g.items.length) list.append(el('p', { class: 'rel-none', text: '… y ' + (g.total - g.items.length) + ' más en la tabla «' + tables[g.items[0].ti].name + '».' }));
+    box.append(el('div', { class: 'p-rel-group' }, el('h3', {}, document.createTextNode(g.title + ' '), el('small', { text: '(' + g.total + ')' })), list));
+  }
+  return box;
 }
 
 // ---------- constructor de tablas ----------
@@ -627,6 +705,8 @@ function renderChips() {
         document.createTextNode(t.name + ' · ' + fmt(t.rows.length)));
       b.addEventListener('click', () => {
         state.view = i;
+        state.page = 0;
+        state.sort = { col: null, dir: 1 };
         renderChips();
         renderOutput();
       });
@@ -745,7 +825,7 @@ function readConfig() {
   if (errors.length) return { errors };
   const common = {
     seed: seedValue(), validity: validity(), blankRate: blank, edgeRate: edge, edgeKind: $('edge-kind').value,
-    marker: $('marker').checked, age: { min: amin, max: amax }, format: $('format').value, table: tableName(),
+    marker: $('marker').checked, age: { min: amin, max: amax, distribution: $('age-dist').value }, format: $('format').value, table: tableName(),
   };
   if (state.profile) return { config: { ...common, profile: state.profile, count } };
   const fields = FIELDS.filter((f) => state.selected.has(f.id)).map((f) => f.id);
@@ -764,7 +844,7 @@ function writeHash(cfg) {
   if (cfg.edgeRate) p.set('x', cfg.edgeRate + ':' + cfg.edgeKind);
   if (cfg.blankRate) p.set('e', cfg.blankRate);
   if (!cfg.marker) p.set('m', '0');
-  if (cfg.age.min !== 18 || cfg.age.max !== 85) p.set('a', cfg.age.min + '-' + cfg.age.max);
+  if (cfg.age.min !== 18 || cfg.age.max !== 85 || cfg.age.distribution !== 'uniform') p.set('a', cfg.age.min + '-' + cfg.age.max + '-' + cfg.age.distribution);
   history.replaceState(null, '', '#' + p.toString());
 }
 
@@ -786,10 +866,11 @@ function readHash() {
     $('edge').value = x[1];
     $('edge-kind').value = x[2];
   }
-  const a = /^(\d+)-(\d+)$/.exec(p.get('a') || '');
+  const a = /^(\d+)-(\d+)(?:-(uniform|normal|skewed))?$/.exec(p.get('a') || '');
   if (a) {
     $('age-min').value = a[1];
     $('age-max').value = a[2];
+    if (a[3]) $('age-dist').value = a[3];
   }
   if (p.get('m') === '0') $('marker').checked = false;
   if (countryById(p.get('c'))) state.country = p.get('c');
@@ -850,7 +931,11 @@ function refresh() {
       return clearOutput(e.message);
     }
     state.key = key;
-    if (state.recordFromTable) state.recordFromTable = false;
+    state.page = 0;
+    if (state.recordFromTable) {
+      state.recordFromTable = false;
+      renderPerson();
+    }
   }
   state.plan = plan;
   state.config = config;
@@ -917,10 +1002,9 @@ function renderOutput() {
       text = text.slice(0, OUTPUT_LIMIT) + '\n…';
     }
     $('output').value = text;
-  } else {
-    renderTable(rows, cols);
-    if (rows.length > TABLE_LIMIT) notes.push('Mostrando ' + TABLE_LIMIT + ' de ' + fmt(rows.length) + ' filas. «Copiar» y «Descargar» incluyen todas.');
-  }
+  } else renderTable(rows, cols);
+  $('pager-bar').hidden = state.mode !== 'table';
+  renderSummary(exp, rows);
   $('output').hidden = state.mode !== 'text';
   $('out-table').hidden = state.mode !== 'table';
   $('out-note').hidden = !notes.length;
@@ -932,18 +1016,98 @@ function renderOutput() {
   out.classList.add('flash');
 }
 
+const SORT_ICON = '<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 9 4-4 4 4M8 15l4 4 4-4"/></svg>';
+
+// Orden estable que conserva el índice original de cada fila (para la ficha, copiar y descargar).
+function sortedRows(rows, cols) {
+  const { col, dir } = state.sort;
+  const pairs = rows.map((r, i) => [r, i]);
+  if (!col || !cols.includes(col)) return pairs;
+  const collator = new Intl.Collator('es', { numeric: true, sensitivity: 'base' });
+  return pairs.sort(([a], [b]) => {
+    const x = a[col];
+    const y = b[col];
+    if (x === null || x === undefined || x === '') return y === null || y === undefined || y === '' ? 0 : 1;
+    if (y === null || y === undefined || y === '') return -1;
+    return dir * (typeof x === 'number' && typeof y === 'number' ? x - y : collator.compare(String(x), String(y)));
+  });
+}
+
+function sortBy(col) {
+  state.sort = state.sort.col === col ? (state.sort.dir === 1 ? { col, dir: -1 } : { col: null, dir: 1 }) : { col, dir: 1 };
+  state.page = 0;
+  renderOutput();
+}
+
+function goToPage(p) {
+  state.page = p;
+  renderOutput();
+}
+
+function renderPager(total, size, pages) {
+  const p = state.page;
+  const btn = (label, page, aria, current = false) => el('button', {
+    type: 'button', class: 'page-btn', text: label, 'aria-label': aria, 'aria-current': current ? 'page' : false, disabled: page === null,
+    onclick: page === null ? null : () => goToPage(page),
+  });
+  const host = $('pager');
+  host.replaceChildren(btn('«', p > 0 ? 0 : null, 'Primera página'), btn('‹', p > 0 ? p - 1 : null, 'Página anterior'));
+  const from = Math.max(0, Math.min(p - 2, pages - 5));
+  const to = Math.min(pages - 1, from + 4);
+  for (let i = from; i <= to; i++) host.append(btn(String(i + 1), i === p ? null : i, 'Página ' + (i + 1), i === p));
+  host.append(btn('›', p < pages - 1 ? p + 1 : null, 'Página siguiente'), btn('»', p < pages - 1 ? pages - 1 : null, 'Última página'));
+  $('pager-info').textContent = (total ? fmt(p * size + 1) : '0') + '–' + fmt(Math.min(total, (p + 1) * size)) + ' de ' + fmt(total);
+}
+
 function renderTable(rows, cols) {
   const table = $('out-table').querySelector('table');
-  table.tHead.replaceChildren(el('tr', {}, el('th', { class: 'row-acts' }, el('span', { class: 'visually-hidden', text: 'Acciones' })), el('th', { text: '#' }), ...cols.map((c) => el('th', { text: c }))));
+  const size = Number($('page-size').value);
+  const pages = Math.max(1, Math.ceil(rows.length / size));
+  state.page = Math.min(state.page, pages - 1);
+  const head = cols.map((c) => {
+    const active = state.sort.col === c;
+    return el('th', { scope: 'col', 'aria-sort': active ? (state.sort.dir === 1 ? 'ascending' : 'descending') : false },
+      el('button', { type: 'button', class: 'sort-btn' + (active ? ' on' + (state.sort.dir === -1 ? ' desc' : '') : ''), title: 'Ordenar por ' + c, html: SORT_ICON, onclick: () => sortBy(c) }));
+  });
+  head.forEach((th, i) => th.firstChild.prepend(cols[i]));
+  table.tHead.replaceChildren(el('tr', {}, el('th', { class: 'row-acts' }, el('span', { class: 'visually-hidden', text: 'Acciones' })), el('th', { text: '#' }), ...head));
   const body = document.createDocumentFragment();
-  rows.slice(0, TABLE_LIMIT).forEach((row, i) => {
+  const open = state.recordFromTable && state.record.source && state.record.source.view === state.view ? state.record.source.index : -1;
+  for (const [row, i] of sortedRows(rows, cols).slice(state.page * size, (state.page + 1) * size)) {
     const acts = el('td', { class: 'row-acts' },
       el('button', { type: 'button', class: 'row-btn', title: 'Ver la ficha de esta fila', 'aria-label': 'Ver la ficha de la fila ' + (i + 1), html: ICON.open, onclick: () => openRowInProfile(i) }),
       el('button', { type: 'button', class: 'row-btn', title: 'Copiar esta fila', 'aria-label': 'Copiar la fila ' + (i + 1), html: ICON.copy, onclick: (ev) => copyRow(i, ev.currentTarget) }),
       el('button', { type: 'button', class: 'row-btn', title: 'Descargar esta fila', 'aria-label': 'Descargar la fila ' + (i + 1), html: ICON.down, onclick: (ev) => downloadRow(i, ev.currentTarget) }));
-    body.append(el('tr', {}, acts, el('td', { class: 'n', text: String(i + 1) }), ...cols.map((c) => el('td', { text: show(row[c]) }))));
-  });
+    const tr = el('tr', { class: i === open ? 'current' : false, title: 'Pulsa para ver la ficha' }, acts, el('td', { class: 'n', text: String(i + 1) }), ...cols.map((c) => el('td', { text: show(row[c]) })));
+    tr.addEventListener('click', (ev) => {
+      if (!ev.target.closest('button')) openRowInProfile(i);
+    });
+    body.append(tr);
+  }
   table.tBodies[0].replaceChildren(body);
+  renderPager(rows.length, size, pages);
+}
+
+const VALIDITY_LABEL = { safe: 'Seguros', valid: 'Válidos', invalid: 'Inválidos' };
+const size = (data) => {
+  const b = typeof data === 'string' ? new Blob([data]).size : data.byteLength;
+  return b < 1024 ? b + ' B' : b < 1048576 ? (b / 1024).toFixed(b < 10240 ? 1 : 0) + ' KB' : (b / 1048576).toFixed(1) + ' MB';
+};
+
+// Resumen: lo que se va a descargar.
+function renderSummary(exp, rows) {
+  const cfg = state.config;
+  const c = planCountry();
+  const items = [
+    ['Registros', fmt(totalRows())],
+    [state.dataset ? 'Tablas' : 'Lotes', String(views())],
+    ['Columnas', String(currentColumns().length)],
+    ['Tamaño', [size(exp.serialize(rows, exportOptions())), state.dataset ? 'esta tabla' : batches() > 1 ? 'por lote' : ''].filter(Boolean).join(' ') + ' · ' + exp.label],
+    ['Documentos', c.level === 'full' ? VALIDITY_LABEL[cfg.validity] : 'Seguros (país básico)'],
+    ['Casos límite', cfg.edgeRate ? cfg.edgeRate + ' % · ' + $('edge-kind').selectedOptions[0].text.toLowerCase() : 'No'],
+  ];
+  if (cfg.blankRate) items.push(['Vacíos', cfg.blankRate + ' %']);
+  $('summary').replaceChildren(...items.map(([k, v]) => el('div', {}, el('dt', { text: k }), el('dd', { text: v }))));
 }
 
 // ---------- copiar y descargar ----------
@@ -1210,9 +1374,27 @@ function bind() {
   });
   $('batch-select').addEventListener('change', () => {
     state.view = Number($('batch-select').value);
+    state.page = 0;
     renderOutput();
   });
   $('view-text').addEventListener('click', () => setMode('text'));
+  $('page-size').addEventListener('change', () => {
+    state.page = 0;
+    renderOutput();
+  });
+  $('p-prev').addEventListener('click', () => stepRecord(-1));
+  $('p-next').addEventListener('click', () => stepRecord(1));
+  $('age-dist').addEventListener('change', () => {
+    refresh();
+    renderPerson();
+  });
+  document.addEventListener('keydown', (ev) => {
+    const t = ev.target;
+    if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable)) return;
+    if (state.tab !== 'perfil' || !state.recordFromTable || ev.metaKey || ev.ctrlKey || ev.altKey) return;
+    if (ev.key === 'ArrowLeft') stepRecord(-1);
+    else if (ev.key === 'ArrowRight') stepRecord(1);
+  });
   $('view-table').addEventListener('click', () => setMode('table'));
   $('copy').addEventListener('click', copyAll);
   $('download').addEventListener('click', downloadCurrent);
@@ -1240,6 +1422,9 @@ function setMode(mode) {
 function init() {
   $('country').replaceChildren(...countries.map((c) => el('option', { value: c.id, text: flagOf(c.id) + ' ' + c.name })));
   $('format').replaceChildren(...exporters.map((e) => el('option', { value: e.id, text: e.label })));
+  $('p-format').replaceChildren(...exporters.map((e) => el('option', { value: e.id, text: e.label })));
+  $('page-size').replaceChildren(...PAGE_SIZES.map((n) => el('option', { value: String(n), text: n + ' por página' })));
+  $('page-size').value = '50';
   buildPills();
   state.country = detected.code;
   defaultFields();
