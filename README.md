@@ -4,7 +4,7 @@ Generador de datos **sintéticos** para pruebas de QA. Eliges país y campos, de
 También genera **varias tablas relacionadas** (claves foráneas, cardinalidad, totales calculados) y trae perfiles listos para banca, e-commerce, salud, empleo y telecomunicaciones.
 Hay una web estática y un CLI que comparten el mismo núcleo: con la misma configuración y semilla, los dos dan los mismos bytes.
 
-No hay build ni dependencias. La web usa [LUZ](https://github.com/luz-ds) y HTML plano, servido desde el propio sitio (`assets/vendor/luz/`): la página no hace ninguna petición a terceros.
+No hay build ni dependencias. La web es HTML, CSS y módulos ES planos, con la fuente ET Book servida desde el propio sitio (`assets/fonts/`): la página no hace ninguna petición a terceros.
 
 ## Uso
 
@@ -16,7 +16,12 @@ Abre `index.html` desde un servidor estático (los módulos ES no cargan con `fi
 npm run serve        # python3 -m http.server 8080
 ```
 
-El enlace (`#…`) guarda toda la configuración: «Copiar enlace» reproduce los mismos datos.
+- **Dato**: busca un campo (tecla `/`), copia el valor y pide otro. El país sale del navegador y se cambia en el botón de la derecha.
+- **Perfil**: una persona con todos los campos del país, agrupados por categoría; cada dato se copia con un clic y el buscador filtra el perfil. También muestra la ficha de cualquier fila de la tabla.
+- **Tabla**: plantillas, perfiles relacionales o campos sueltos; formato, lotes, semilla, modo de los documentos, casos límite y celdas vacías. Vista de texto o de tabla, con copiar y descargar por fila, por lote o tabla, o todo (en segundo plano).
+- **Config CLI** guarda la configuración para `node bin/mockdata.js --config`, y el enlace (`#…`) la reproduce: «Copiar enlace» da los mismos datos en otro navegador.
+
+El tema sigue al sistema; el botón de la cabecera lo fija en claro u oscuro.
 
 ### CLI (Node 20 o superior)
 
@@ -96,7 +101,7 @@ Las tablas se exportan juntas: JSON/YAML/JS como objeto por tabla, SQL con los p
 | `empleados-mx` | empleados (ingreso posterior a los 18 años) |
 | `telecom-es` | clientes → líneas (1-3; MSISDN, IMEI de pruebas, ICCID) |
 
-En la web se eligen en «Perfil»; en el CLI, con `-P`. `count` (`-n`) fija el tamaño de la tabla principal.
+En la web se eligen en «Perfiles relacionales»; en el CLI, con `-P`. `count` (`-n`) fija el tamaño de la tabla principal.
 
 ## Casos límite
 
@@ -142,8 +147,9 @@ Sintético no equivale a anónimo a efectos legales cuando los datos se derivan 
 ## Arquitectura
 
 ```
-index.html, assets/css/       interfaz (LUZ)
-src/ui/main.js                formulario, vista previa, copiar y descargar
+index.html, assets/css/       interfaz (diseño de la landing de MockData)
+assets/fonts/                 ET Book (MIT)
+src/ui/main.js                dato, perfil, tabla, copiar y descargar
 src/ui/worker.js              descarga completa en segundo plano (mismos bytes que el CLI)
 src/core/config.js            valida la configuración y crea el plan (web y CLI)
 src/core/checksums.js         DNI, NIE, SSN, NINO, NHS, CIF, EIN, VAT GB, IBAN, CCC, ABA, Luhn
@@ -155,7 +161,6 @@ src/locales/                  un módulo por país; es, us y gb completos, el re
 src/domains/                  un módulo por categoría (persona, dirección, documentos, empresa, empleo, finanzas, comercio, salud, telecom, fechas, internet)
 src/profiles/presets.js       preajustes de campos (una tabla)
 src/profiles/profiles.js      perfiles de una o varias tablas
-assets/vendor/luz/            LUZ 0.5.0 servido en local (MIT)
 src/exporters/                un módulo por formato
 schemas/config.schema.json    contrato de la configuración
 bin/mockdata.js               CLI

@@ -1,1079 +1,1259 @@
+// MockData · interfaz web. Diseño de la maqueta de la landing; los datos salen del motor real (src/core),
+// así que la misma semilla da los mismos datos que el CLI.
 import { countries, countryById } from '../locales/index.js';
-import { categories, findField, isAvailable } from '../domains/index.js';
+import { categories, isAvailable } from '../domains/index.js';
 import { presets } from '../profiles/presets.js';
 import { profiles } from '../profiles/profiles.js';
 import { exporters, exporterById } from '../exporters/index.js';
-import {
-  ConfigError, GenerationError, datasetFile, generateBatch, generateDataset, normalizeConfig, serializeDataset,
-} from '../core/config.js';
-import { CATEGORY_ICONS, FALLBACK_ICON, FLAGS, SORT_ICON } from './icons.js';
+import { ConfigError, GenerationError, datasetFile, generateBatch, generateDataset, normalizeConfig } from '../core/config.js';
 
 const $ = (id) => document.getElementById(id);
-const OUTPUT_LIMIT = 60000;
-const MAX_TOTAL_ROWS = 1000000; // descarga completa (en el worker); la vista previa solo genera un lote
-const MAX_PROFILE_ROOT = 2000; // los perfiles se generan enteros para la vista previa
-const BOM = String.fromCharCode(0xfeff); // para que Excel lea bien los acentos en CSV/TSV
+const MAX_BATCH = 10000;
+const MAX_TOTAL = 1000000; // descarga completa (worker)
+const MAX_PROFILE_ROOT = 2000; // los perfiles relacionales se generan enteros en la página
+const OUTPUT_LIMIT = 200000; // caracteres que se pintan en el área de texto
+const TABLE_LIMIT = 200; // filas en la vista de tabla
 const THEME_KEY = 'mockdata-theme';
+const BOM = String.fromCharCode(0xfeff); // Excel lee bien los acentos en CSV/TSV
 
 const ICON = {
-  copy: '<svg class="icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M15 9V5.5A1.5 1.5 0 0 0 13.5 4h-8A1.5 1.5 0 0 0 4 5.5v8A1.5 1.5 0 0 0 5.5 15H9"/></svg>',
-  check: '<svg class="icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>',
-  open: '<svg class="icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 9h8M8 13h8M8 17h5"/></svg>',
-  links: '<svg class="icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>',
-  extra: '<svg class="icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v18M3 12h18"/></svg>',
+  open: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 9h8M8 13h8M8 17h5"/></svg>',
+  copy: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M15 9V5.5A1.5 1.5 0 0 0 13.5 4h-8A1.5 1.5 0 0 0 4 5.5v8A1.5 1.5 0 0 0 5.5 15H9"/></svg>',
+  down: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>',
+  check: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>',
 };
 
-// Modo campos: cache = lotes ya generados (se generan al pedirlos).
-// Modo perfil: dataset = [{ name, columns, rows }] y "current" es la tabla visible.
-const state = {
-  key: '', cache: [], dataset: null, opts: null, plan: null, config: null, columns: [],
-  current: 0, page: 0, record: 0, sort: { col: null, dir: 1 },
+// ---------- utilidades ----------
+const norm = (s) => String(s).normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+const strip = (label) => String(label).replace(/ \(.*\)$/, '');
+// Quita el paréntesis final («ID (UUID)» → «ID») salvo que deje dos etiquetas iguales («Teléfono» y «Teléfono (E.164)»).
+const SHORT_COUNT = new Map();
+for (const cat of categories) for (const f of cat.fields) SHORT_COUNT.set(cat.id + strip(f.label), (SHORT_COUNT.get(cat.id + strip(f.label)) || 0) + 1);
+const LABEL_CAT = new Map(categories.flatMap((cat) => cat.fields.map((f) => [f.label, cat.id])));
+const short = (label) => (SHORT_COUNT.get(LABEL_CAT.get(label) + strip(label)) > 1 ? String(label) : strip(label));
+const fmt = (n) => Number(n).toLocaleString('es');
+const flagOf = (id) => String.fromCodePoint(...id.toUpperCase().split('').map((ch) => 0x1f1e6 + ch.charCodeAt(0) - 65));
+const el = (tag, props = {}, ...kids) => {
+  const node = document.createElement(tag);
+  for (const [k, v] of Object.entries(props)) {
+    if (k === 'class') node.className = v;
+    else if (k === 'text') node.textContent = v;
+    else if (k === 'html') node.innerHTML = v;
+    else if (k.startsWith('on')) node.addEventListener(k.slice(2), v);
+    else if (v !== false && v != null) node.setAttribute(k, v === true ? '' : v);
+  }
+  node.append(...kids.filter((x) => x != null));
+  return node;
 };
+const show = (v) => (v === null || v === undefined || v === '' ? '' : String(v));
+const randomSeed = () => {
+  const a = new Uint32Array(1);
+  crypto.getRandomValues(a);
+  return 'qa-' + a[0].toString(36);
+};
+const hue = (s) => {
+  let h = 0;
+  for (const ch of String(s)) h = (h * 31 + ch.charCodeAt(0)) % 360;
+  return h;
+};
+
+// ---------- catálogo de campos ----------
+const FIELDS = categories.flatMap((cat) => cat.fields.map((f) => ({ id: cat.id + '.' + f.key, cat, field: f, label: short(f.label) })));
+const fieldById = new Map(FIELDS.map((f) => [f.id, f]));
+const catLabel = new Map(categories.map((c) => [c.id, c.label]));
+const country = () => countryById(state.country);
+const available = (c = country()) => FIELDS.filter((f) => isAvailable(f.field, c));
+const isDocField = (id) => id === 'persona.documento' || id.startsWith('documentos.');
+const fieldTitle = (id, c = country()) => (id === 'persona.documento' ? c.docs[0].label : fieldById.get(id).label);
+
+// Documentos por país: lo que hace de verdad el motor en cada uno.
+const DOCS = [
+  { c: 'es', id: 'documentos.dni', label: 'DNI', format: '8 dígitos + letra', control: 'Letra, módulo 23', safe: 'Letra de control errónea' },
+  { c: 'es', id: 'documentos.nie', label: 'NIE', format: 'X, Y o Z + 7 dígitos + letra', control: 'Letra, módulo 23', safe: 'Letra de control errónea' },
+  { c: 'us', id: 'documentos.ssn', label: 'SSN', format: 'AAA-GG-SSSS', control: 'Sin dígito de control', safe: 'Área 000, nunca asignada' },
+  { c: 'gb', id: 'documentos.nino', label: 'NINO', format: '2 letras + 6 dígitos + A-D', control: 'Sin dígito; prefijos vetados', safe: 'Prefijo QQ, nunca asignado' },
+  { c: 'gb', id: 'documentos.nhs', label: 'NHS number', format: '10 dígitos, 3-3-4', control: 'Módulo 11', safe: 'Rango 999, reservado para pruebas' },
+  { c: 'mx', id: 'persona.documento', label: 'CURP', format: '18 caracteres', control: 'No se calcula', safe: 'Fecha 000000, imposible', always: true },
+  { c: 'ar', id: 'persona.documento', label: 'DNI', format: '8 dígitos', control: 'Sin dígito de control', safe: 'Empieza por 0000', always: true },
+  { c: 'co', id: 'persona.documento', label: 'Cédula', format: '10 dígitos', control: 'Sin dígito de control', safe: 'Empieza por 00', always: true },
+  { c: 'cl', id: 'persona.documento', label: 'RUT', format: '00.000.000-0', control: 'Módulo 11 (no se calcula)', safe: 'Empieza por 0', always: true },
+  { c: 'fr', id: 'persona.documento', label: 'N.º INSEE', format: '15 dígitos', control: 'Clave módulo 97 (no se calcula)', safe: 'Sexo 0, imposible', always: true },
+  { c: 'de', id: 'persona.documento', label: 'Steuer-ID', format: '11 dígitos', control: 'No se calcula', safe: 'Empieza por 0, imposible', always: true },
+  { c: 'br', id: 'persona.documento', label: 'CPF', format: '000.000.000-00', control: 'Dos dígitos, módulo 11', safe: 'Dígitos de control erróneos', always: true },
+];
 
 const VALIDITY_HELP = {
-  safe: 'Forma correcta pero imposible: ningún documento ni teléfono puede pertenecer a nadie.',
-  valid: 'Pasan el control oficial y podrían coincidir con uno emitido. Úsalos solo en entornos de prueba.',
-  invalid: 'Fallan a propósito el formato o el control, para probar validaciones.',
+  safe: 'Formato correcto pero imposible: no pueden pertenecer a nadie.',
+  valid: 'Dígito de control correcto: alguno podría coincidir con uno emitido.',
+  invalid: 'Fallan a propósito, para probar validaciones.',
 };
-const VALIDITY_LABEL = { safe: 'Seguros', valid: 'Válidos', invalid: 'Inválidos' };
 
-const form = $('gen-form');
-const isProfile = () => Boolean(state.dataset);
-const profileId = () => (form.elements.mode.value === 'profile' ? $('profile').value : '');
-
-const say = (message, kind = 'ok') => {
-  $('status').textContent = message;
-  $('state').dataset.kind = kind;
+// ---------- estado ----------
+const state = {
+  country: 'es',
+  quick: 'persona.documento',
+  quickN: 0,
+  quickValue: '',
+  personN: 0,
+  record: null, // { row, meta, title, source }
+  recordFromTable: false,
+  selected: new Set(),
+  profile: null, // id de perfil relacional
+  view: 0, // lote o tabla que se muestra
+  mode: 'text',
+  key: '',
+  plan: null,
+  config: null,
+  cache: [],
+  dataset: null,
+  tab: 'dato',
 };
-const debounce = (fn, ms) => {
-  let t;
-  return () => {
-    clearTimeout(t);
-    t = setTimeout(fn, ms);
-  };
+
+// ---------- país: detección y diálogo ----------
+const TZ_COUNTRY = {
+  'Europe/Madrid': 'es', 'Atlantic/Canary': 'es', 'Africa/Ceuta': 'es',
+  'America/Mexico_City': 'mx', 'America/Cancun': 'mx', 'America/Merida': 'mx', 'America/Monterrey': 'mx', 'America/Tijuana': 'mx', 'America/Chihuahua': 'mx', 'America/Hermosillo': 'mx', 'America/Mazatlan': 'mx',
+  'America/Argentina/Buenos_Aires': 'ar', 'America/Buenos_Aires': 'ar', 'America/Argentina/Cordoba': 'ar', 'America/Argentina/Mendoza': 'ar',
+  'America/Bogota': 'co', 'America/Santiago': 'cl', 'America/Punta_Arenas': 'cl',
+  'America/Sao_Paulo': 'br', 'America/Manaus': 'br', 'America/Bahia': 'br', 'America/Fortaleza': 'br', 'America/Recife': 'br',
+  'Europe/Paris': 'fr', 'Europe/Berlin': 'de', 'Europe/London': 'gb',
+  'America/New_York': 'us', 'America/Chicago': 'us', 'America/Denver': 'us', 'America/Los_Angeles': 'us', 'America/Phoenix': 'us', 'America/Anchorage': 'us', 'Pacific/Honolulu': 'us',
 };
-const checkboxes = () => Array.from($('field-groups').querySelectorAll('input[type="checkbox"]:not(:disabled)'));
-const fmt = (n) => n.toLocaleString('es');
-const show = (v) => (v === null || v === undefined ? '∅' : v === '' ? '""' : String(v));
-const norm = (s) => s.toLowerCase().normalize('NFD').replace(/\p{Diacritic}/gu, '');
+const LANG_COUNTRY = { es: 'es', fr: 'fr', de: 'de', pt: 'br', en: 'us' };
 
-// ---------- Construcción de los controles ----------
+function detectCountry() {
+  const langs = navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || ''];
+  for (const l of langs) {
+    try {
+      const region = new Intl.Locale(l).region;
+      if (region && countryById(region.toLowerCase())) return { code: region.toLowerCase(), source: 'idioma' };
+    } catch { /* etiqueta mal formada */ }
+  }
+  try {
+    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    if (TZ_COUNTRY[tz]) return { code: TZ_COUNTRY[tz], source: 'zona horaria' };
+  } catch { /* sin zona horaria */ }
+  for (const l of langs) {
+    const base = String(l).split('-')[0].toLowerCase();
+    if (LANG_COUNTRY[base]) return { code: LANG_COUNTRY[base], source: 'idioma' };
+  }
+  return { code: 'es', source: 'default' };
+}
+const detected = detectCountry();
 
-function fillSelects() {
-  for (const c of countries) $('country').append(new Option(c.name + (c.level === 'basic' ? ' (básico)' : ''), c.id));
-  for (const e of exporters) $('format').append(new Option(e.label, e.id));
-  for (const p of profiles) $('profile').append(new Option(p.label, p.id));
-  $('profile-count').textContent = String(profiles.length);
+function setCountry(code, { keepFields = false } = {}) {
+  const prev = country();
+  state.country = code;
+  $('country').value = code;
+  // Los campos que no existen en el país nuevo se quitan; si no queda ninguno, los predeterminados.
+  if (!keepFields) {
+    const ok = new Set(available().map((f) => f.id));
+    for (const id of [...state.selected]) if (!ok.has(id)) state.selected.delete(id);
+    if (!state.selected.size) defaultFields();
+  }
+  if (!fieldById.has(state.quick) || !isAvailable(fieldById.get(state.quick).field, country())) state.quick = 'persona.documento';
+  if (prev && prev.id !== code) {
+    state.quickN = 0;
+    state.personN = 0;
+    state.record = null;
+  }
+  renderCountry();
 }
 
-function buildFieldGroups() {
-  const host = $('field-groups');
-  for (const cat of categories) {
-    const card = document.createElement('section');
-    card.className = 'card field-card';
-    const head = document.createElement('header');
-    head.className = 'card-head';
-    const h = document.createElement('h3');
-    h.innerHTML = CATEGORY_ICONS[cat.id] || FALLBACK_ICON;
-    h.append(cat.label);
-    const count = document.createElement('span');
-    count.className = 'count';
-    const toggle = document.createElement('button');
-    toggle.type = 'button';
-    toggle.className = 'link-btn small';
-    toggle.textContent = 'Todos';
-    toggle.addEventListener('click', () => {
-      const boxes = Array.from(card.querySelectorAll('input:not(:disabled)'));
-      const all = boxes.every((b) => b.checked);
-      boxes.forEach((b) => (b.checked = !all));
-      updateCounts();
-      refresh();
+function renderCountry() {
+  const c = country();
+  $('c-flag').textContent = flagOf(c.id);
+  $('c-name').textContent = c.name;
+}
+
+function openCountry() {
+  const grid = $('cd-grid');
+  grid.replaceChildren();
+  const d = countryById(detected.code);
+  $('cd-note').textContent = detected.source === 'default'
+    ? 'Tu navegador no indica un país, así que empezamos con ' + d.name + '.'
+    : 'Detectado desde tu navegador (' + detected.source + '): ' + flagOf(d.id) + ' ' + d.name + '.';
+  for (const c of countries) {
+    const docs = DOCS.filter((x) => x.c === c.id).map((x) => x.label).join(' · ');
+    const b = el('button', { type: 'button', class: 'country-opt', 'aria-pressed': String(c.id === state.country) },
+      el('span', { class: 'flag', text: flagOf(c.id), 'aria-hidden': 'true' }),
+      el('span', { class: 'ctext' }, el('strong', { text: c.name }), el('small', { text: docs + (c.level === 'full' ? '' : ' · nivel básico') })),
+      c.id === detected.code && detected.source !== 'default' ? el('em', { class: 'tag', text: 'Tu navegador' }) : null);
+    b.addEventListener('click', () => {
+      setCountry(c.id);
+      afterCountryChange();
+      $('country-dialog').close();
+      $('country-btn').focus();
     });
-    head.append(h, count, toggle);
-    const group = document.createElement('div');
-    group.className = 'check-list';
-    group.setAttribute('role', 'group');
-    group.setAttribute('aria-label', cat.label);
-    for (const field of cat.fields) {
-      const label = document.createElement('label');
-      label.className = 'check';
-      const input = document.createElement('input');
-      input.type = 'checkbox';
-      input.value = cat.id + '.' + field.key;
-      input.dataset.default = field.default ? '1' : '0';
-      input.checked = Boolean(field.default);
-      const text = document.createElement('span');
-      text.textContent = field.label;
-      label.append(input, text);
-      group.append(label);
-    }
-    card.append(head, group);
-    host.append(card);
+    grid.append(b);
   }
+  $('country-dialog').showModal();
+  const cur = grid.querySelector('[aria-pressed=true]');
+  if (cur) cur.focus();
 }
 
-function buildPresets() {
-  const host = $('presets');
-  for (const p of presets) {
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.className = 'chip';
-    b.textContent = p.label + ' (' + p.fields.length + ')';
-    b.dataset.fields = p.fields.join(',');
-    b.dataset.label = p.label;
-    b.setAttribute('aria-pressed', 'false');
-    b.addEventListener('click', () => applySelection(p.fields, 'Preajuste «' + p.label + '» aplicado.'));
-    host.append(b);
+function afterCountryChange() {
+  renderQuick();
+  renderPerson();
+  if (!state.profile) {
+    renderChips();
+    refresh();
   }
+  renderDocs();
 }
 
-function applyCountry() {
-  const country = countryById($('country').value);
-  $('country-flag').innerHTML = FLAGS[country.id] || '';
-  for (const card of $('field-groups').querySelectorAll('.field-card')) {
-    let visible = 0;
-    for (const input of card.querySelectorAll('input[type="checkbox"]')) {
-      const ok = isAvailable(findField(input.value), country);
-      input.disabled = !ok;
-      input.closest('label').hidden = !ok;
-      if (ok) visible++;
-    }
-    card.hidden = visible === 0;
-  }
-  filterFields();
-  $('validity').disabled = country.level !== 'full';
-  updateValidityHelp();
-}
+// ---------- generación puntual (dato y perfil del hero) ----------
+const seedValue = () => $('seed').value.trim() || 'qa-demo';
+const validity = () => $('generator').elements.validity.value;
 
-function filterFields() {
-  const needle = norm($('field-search').value.trim());
-  for (const card of $('field-groups').querySelectorAll('.field-card')) {
-    let visible = 0;
-    for (const input of card.querySelectorAll('input[type="checkbox"]')) {
-      const label = input.closest('label');
-      const ok = !input.disabled && (!needle || norm(label.textContent + ' ' + input.value).includes(needle));
-      label.hidden = !ok;
-      if (ok) visible++;
-    }
-    card.hidden = visible === 0;
-  }
-}
-
-function updateValidityHelp() {
-  $('validity-help').textContent = $('validity').disabled
-    ? 'En los países de nivel básico los datos son siempre del tipo «Seguros».'
-    : VALIDITY_HELP[$('validity').value];
-}
-
-function applyProfile(fromUser) {
-  const p = profiles.find((x) => x.id === profileId());
-  $('profile-field').hidden = !p;
-  $('tab-fields').hidden = Boolean(p);
-  if (p && $('tab-fields').getAttribute('aria-selected') === 'true') $('tab-record').click();
-  $('batches').disabled = Boolean(p);
-  $('batches-field').hidden = Boolean(p);
-  $('country').disabled = Boolean(p);
-  $('count-label').textContent = p ? 'Registros (tabla principal)' : 'Registros por lote';
-  $('count-help').textContent = p
-    ? 'De 1 a ' + MAX_PROFILE_ROOT + ' en la tabla principal; las tablas hijas crecen en proporción.'
-    : 'Hasta 5000 por lote y 200 lotes (1 000 000 en total).';
-  $('profile-help').textContent = p ? p.description + ' Tablas: ' + p.config.tables.map((t) => t.name).join(' → ') + '.' : '';
-  if (p) $('country').value = p.config.country;
-  if (p && fromUser) {
-    const age = p.config.age || { min: 18, max: 85 };
-    $('age-min').value = age.min;
-    $('age-max').value = age.max;
-    $('count').value = p.config.tables[0].count;
-    state.current = 0;
-  }
-  if (p) applyCountry();
-  setLabels(Boolean(p));
-}
-
-function setLabels(profile) {
-  const set = (id, text) => {
-    const el = $(id).querySelector('.label') || $(id);
-    el.textContent = text;
-    el.dataset.text = text;
-  };
-  set('copy', profile ? 'Copiar tabla' : 'Copiar lote');
-  set('download-batch', profile ? 'Descargar tabla' : 'Descargar lote');
-  set('download-all', profile ? 'Descargar todas las tablas' : 'Descargar todo');
-  $('stat-batches-label').textContent = profile ? 'Tablas' : 'Lotes';
-  $('batch-label').textContent = profile ? 'Tabla' : 'Lote';
-  $('stat-size-label').textContent = profile ? 'Tamaño total' : 'Tamaño del lote';
-}
-
-function applySelection(list, message) {
-  const set = new Set(list);
-  checkboxes().forEach((c) => (c.checked = set.has(c.value)));
-  updateCounts();
-  refresh();
-  if (message && state.opts) say(message);
-}
-
-function activePreset() {
-  return Array.from($('presets').children).find((b) => b.getAttribute('aria-pressed') === 'true');
-}
-
-function updateCounts() {
-  for (const card of $('field-groups').querySelectorAll('.field-card')) {
-    const boxes = Array.from(card.querySelectorAll('input[type="checkbox"]:not(:disabled)'));
-    const n = boxes.filter((b) => b.checked).length;
-    const count = card.querySelector('.count');
-    count.textContent = n + '/' + boxes.length;
-    count.classList.toggle('is-active', n > 0);
-    card.classList.toggle('has-selection', n > 0);
-  }
-  const checked = new Set(checkboxes().filter((c) => c.checked).map((c) => c.value));
-  const available = new Set(checkboxes().map((c) => c.value));
-  for (const b of $('presets').children) {
-    const wanted = b.dataset.fields.split(',').filter((f) => available.has(f));
-    b.setAttribute('aria-pressed', String(wanted.length === checked.size && wanted.every((f) => checked.has(f))));
-  }
-  $('fields-count').textContent = String(checked.size);
-}
-
-// ---------- Estado compartible en el enlace (#hash, sin almacenamiento) ----------
-
-function writeHash(o) {
-  const p = new URLSearchParams({
-    c: o.country.id, n: o.count, b: o.batches, s: o.seed, e: o.blankRate,
-    f: $('format').value, t: $('table').value, m: o.marker ? '1' : '0', v: o.validity, x: o.edgeRate, xk: o.edgeKind, a: o.age.min + '-' + o.age.max,
+function generateOne(ids, tag) {
+  const plan = normalizeConfig({
+    country: state.country, count: 1, seed: seedValue() + '·' + tag, fields: ids, marker: false, validity: validity(),
+    age: readAge(),
   });
-  if (o.profile) p.set('p', o.profile);
-  else p.set('k', o.selected.join(','));
+  const row = generateBatch(plan, 0)[0];
+  return { plan, row };
+}
+
+function readAge() {
+  const min = Number($('age-min').value);
+  const max = Number($('age-max').value);
+  return Number.isInteger(min) && Number.isInteger(max) && min >= 0 && max <= 120 && min <= max ? { min, max } : { min: 18, max: 85 };
+}
+
+// ---------- pestaña Dato ----------
+let copyLabel = 'Copiar';
+
+function renderQuick() {
+  const id = state.quick;
+  let value = '';
+  try {
+    const { plan, row } = generateOne([id], 'dato·' + id + '·' + state.quickN);
+    value = show(row[plan.columns[0]]);
+  } catch (e) {
+    value = '';
+    $('q-status').textContent = e.message;
+  }
+  state.quickValue = value;
+  const title = fieldTitle(id);
+  $('q-label').textContent = id === 'persona.documento' ? 'Documento de identidad' : fieldById.get(id).cat.label + ' · ' + title;
+  $('q-id').textContent = id;
+  const v = $('q-value');
+  v.textContent = value || '(vacío)';
+  v.classList.toggle('empty', !value);
+  v.classList.toggle('long', value.length > 24);
+  copyLabel = 'Copiar ' + title;
+  $('q-copy-text').textContent = copyLabel;
+  $('q-copy-country').textContent = flagOf(state.country) + ' ' + country().name;
+  $('q-copy').classList.remove('done');
+  $('q-status').textContent = '';
+  $('q-hint').textContent = 'Semilla «' + seedValue() + '» · n.º ' + (state.quickN + 1) + (isDocField(id) ? ' · documentos ' + { safe: 'seguros', valid: 'válidos', invalid: 'inválidos' }[validity()] : '');
+  syncAdd();
+}
+
+function syncAdd() {
+  const inTable = !state.profile && state.selected.has(state.quick);
+  $('q-add').setAttribute('aria-pressed', String(inTable));
+  $('q-add-text').textContent = inTable ? 'En la tabla' : 'A la tabla';
+  $('q-add').title = inTable ? 'Quitar este campo de la tabla' : 'Añadir este campo a la tabla';
+}
+
+async function copyQuick() {
+  const txt = $('q-copy-text');
+  try {
+    await navigator.clipboard.writeText(state.quickValue);
+    txt.textContent = 'Copiado ✓';
+    $('q-copy').classList.add('done');
+    $('q-status').textContent = 'Copiado: ' + state.quickValue;
+    setTimeout(() => {
+      if (txt.textContent === 'Copiado ✓') {
+        txt.textContent = copyLabel;
+        $('q-copy').classList.remove('done');
+      }
+    }, 1600);
+  } catch {
+    const range = document.createRange();
+    range.selectNodeContents($('q-value'));
+    const sel = getSelection();
+    sel.removeAllRanges();
+    sel.addRange(range);
+    $('q-status').textContent = 'Pulsa Ctrl+C para copiar.';
+  }
+}
+
+function toggleQuickInTable() {
+  const id = state.quick;
+  if (state.profile) setProfile(null);
+  if (state.selected.has(id)) state.selected.delete(id);
+  else state.selected.add(id);
+  renderChips();
+  refresh();
+  syncAdd();
+  $('q-status').textContent = state.selected.has(id) ? 'Añadido a la tabla: ' + id : 'Quitado de la tabla: ' + id;
+}
+
+// ---------- buscador (combobox) ----------
+let matches = [];
+let active = -1;
+const optId = (f) => 'opt-' + f.id.replace(/\./g, '-');
+
+function suggestionPool() {
+  const c = country();
+  const docs = available(c).filter((f) => isDocField(f.id));
+  const rest = available(c).filter((f) => !isDocField(f.id));
+  return [...docs.map((f) => ({ ...f, group: 'Documentos de ' + c.name })), ...rest.map((f) => ({ ...f, group: f.cat.label }))];
+}
+
+function renderSuggestions() {
+  const list = $('suggestions');
+  const q = norm($('search').value.trim());
+  const pool = suggestionPool();
+  matches = pool.filter((f) => !q || norm(fieldTitle(f.id) + ' ' + f.field.label + ' ' + f.id + ' ' + f.cat.label + (isDocField(f.id) ? ' documento identidad id' : '')).includes(q));
+  active = matches.length ? 0 : -1;
+  list.replaceChildren();
+  $('sugg-count').textContent = (q ? matches.length + ' de ' + pool.length : String(pool.length)) + ' campos';
+  if (!matches.length) list.append(el('li', { class: 'none', role: 'presentation', text: 'Ningún campo coincide con «' + $('search').value.trim() + '»' }));
+  let group = '';
+  matches.forEach((f, i) => {
+    if (f.group !== group) {
+      group = f.group;
+      list.append(el('li', { class: 'group', role: 'presentation', text: group }));
+    }
+    const li = el('li', { id: optId(f), class: 'opt', role: 'option', 'aria-selected': 'false' },
+      el('span', {}, document.createTextNode(fieldTitle(f.id)), !state.profile && state.selected.has(f.id) ? el('span', { class: 'in-table', text: 'en la tabla' }) : null),
+      el('small', { text: f.id }));
+    li.addEventListener('mousedown', (ev) => ev.preventDefault());
+    li.addEventListener('mousemove', () => {
+      if (active !== i) {
+        active = i;
+        syncActive(false);
+      }
+    });
+    li.addEventListener('click', () => choose(i));
+    list.append(li);
+  });
+  list.scrollTop = 0;
+  syncActive(false);
+  updateMore();
+}
+
+function syncActive(scroll) {
+  const opts = [...$('suggestions').querySelectorAll('[role=option]')];
+  opts.forEach((li, i) => {
+    li.setAttribute('aria-selected', i === active ? 'true' : 'false');
+    if (i === active && scroll !== false) li.scrollIntoView({ block: 'nearest' });
+  });
+  if (active >= 0) $('search').setAttribute('aria-activedescendant', optId(matches[active]));
+  else $('search').removeAttribute('aria-activedescendant');
+}
+
+function updateMore() {
+  const list = $('suggestions');
+  let n = 0;
+  const edge = list.scrollTop + list.clientHeight;
+  list.querySelectorAll('[role=option]').forEach((li) => {
+    if (li.offsetTop + li.offsetHeight > edge + 2) n++;
+  });
+  $('sugg-more-n').textContent = n + ' más';
+  $('sugg-more').hidden = n === 0;
+}
+
+function openList() {
+  if (state.tab === 'perfil') return closeList();
+  $('sugg').hidden = false;
+  $('search').setAttribute('aria-expanded', 'true');
+  renderSuggestions();
+}
+function closeList() {
+  $('sugg').hidden = true;
+  $('search').setAttribute('aria-expanded', 'false');
+  $('search').removeAttribute('aria-activedescendant');
+}
+
+function choose(i) {
+  const f = matches[i];
+  if (!f) return;
+  state.quick = f.id;
+  state.quickN = 0;
+  $('search').value = '';
+  closeList();
+  renderQuick();
+  setTab('dato');
+}
+
+// ---------- pestañas Dato | Perfil ----------
+const TABS = ['dato', 'perfil'];
+const PLACEHOLDER = { dato: 'Busca un campo: dni, email, iban, sku...', perfil: 'Filtra el perfil: nombre, email, iban...' };
+
+function setTab(name, focus) {
+  state.tab = name;
+  $('search').placeholder = PLACEHOLDER[name];
+  $('search').value = '';
+  closeList();
+  for (const n of TABS) {
+    const on = n === name;
+    $('tab-' + n).setAttribute('aria-selected', String(on));
+    $('tab-' + n).tabIndex = on ? 0 : -1;
+    $('panel-' + n).hidden = !on;
+  }
+  filterProfile();
+  if (focus) $('tab-' + name).focus();
+}
+
+// ---------- pestaña Perfil (una persona entera, o un registro de la tabla) ----------
+let profileIndex = [];
+
+function personRecord() {
+  const ids = available().map((f) => f.id);
+  const { plan, row } = generateOne(ids, 'perfil·' + state.personN);
+  return { row, meta: metaOf(plan.fields), source: null };
+}
+
+// Etiqueta y categoría de cada columna a partir de los campos del plan.
+function metaOf(fields) {
+  const meta = new Map();
+  for (const f of fields) {
+    if (f.kind === 'gen' && f.id) meta.set(f.column, { cat: f.id.split('.')[0], label: short(f.field.label) });
+    else meta.set(f.column, { cat: '_rel', label: f.column });
+  }
+  return meta;
+}
+
+function recordTitle(row, fallback) {
+  if (row.nombre_completo) return String(row.nombre_completo);
+  if (row.nombre && row.apellidos) return row.nombre + ' ' + row.apellidos;
+  for (const k of ['razon_social', 'producto', 'plan']) if (row[k]) return String(row[k]);
+  return fallback;
+}
+function initials(title) {
+  const words = String(title).replace(/[^\p{L}\p{N} ]/gu, ' ').trim().split(/\s+/).filter(Boolean);
+  return ((words[0] || '?')[0] + (words[1] ? words[1][0] : '')).toUpperCase();
+}
+
+function renderPerson() {
+  if (state.recordFromTable && state.record) return renderRecord();
+  try {
+    state.record = personRecord();
+  } catch (e) {
+    $('p-status').textContent = e.message;
+    return;
+  }
+  renderRecord();
+}
+
+function renderRecord() {
+  const { row, meta, source } = state.record;
+  const c = source ? countryById(source.country) || country() : country();
+  const title = recordTitle(row, source ? source.what : 'Registro');
+  const av = $('p-avatar');
+  av.textContent = initials(title);
+  av.style.background = 'hsl(' + hue(title) + ' 45% 40%)';
+  $('p-title').textContent = title;
+  const doc = row.documento ? ' · ' + (row.tipo_documento || c.docs[0].label) + ' ' + row.documento : '';
+  $('p-sub').textContent = source
+    ? source.what + ' · ' + flagOf(c.id) + ' ' + c.name + (row.email ? ' · ' + row.email : '')
+    : 'Perfil ficticio · ' + flagOf(c.id) + ' ' + c.name + doc;
+  $('p-from').hidden = !source;
+  if (source) $('p-from-text').textContent = 'Mostrando ' + source.what.toLowerCase() + ' de la tabla de abajo.';
+  $('p-again').textContent = source ? 'Perfil suelto' : 'Otro perfil';
+  $('p-status').textContent = 'Pulsa cualquier dato para copiarlo.';
+
+  // Grupos por categoría, en el orden del catálogo; lo que no es un campo del catálogo va al final.
+  const groups = new Map();
+  for (const col of Object.keys(row)) {
+    const m = meta.get(col) || { cat: '_rel', label: col };
+    if (!groups.has(m.cat)) groups.set(m.cat, []);
+    groups.get(m.cat).push({ col, label: m.label });
+  }
+  const order = [...categories.map((c2) => c2.id), '_rel'];
+  const body = $('p-body');
+  body.replaceChildren();
+  profileIndex = [];
+  for (const cat of order) {
+    const items = groups.get(cat);
+    if (!items) continue;
+    const name = cat === '_rel' ? 'Relaciones y calculados' : catLabel.get(cat);
+    const group = el('div', { class: 'p-group' });
+    const copyGroup = el('button', { type: 'button', class: 'link-btn', text: 'Copiar' });
+    copyGroup.addEventListener('click', () => {
+      const obj = Object.fromEntries(items.map((it) => [it.col, row[it.col]]));
+      copyText(JSON.stringify(obj, null, 2), copyGroup, name + ' copiado como JSON.', $('p-status'));
+    });
+    group.append(el('div', { class: 'p-group-head' }, el('h3', { text: name }), copyGroup));
+    const entry = { group, rows: [] };
+    for (const it of items) {
+      const value = show(row[it.col]);
+      const v = el('button', { type: 'button', class: 'p-v' + (value ? '' : ' blank'), title: 'Clic para copiar', text: value || '(vacío)' });
+      v.addEventListener('click', async () => {
+        if (await copyText(value, null, 'Copiado: ' + value, $('p-status'))) {
+          v.classList.add('done');
+          setTimeout(() => v.classList.remove('done'), 1100);
+        }
+      });
+      const r = el('div', { class: 'p-row' }, el('span', { class: 'p-k', text: it.label }), v);
+      entry.rows.push({ row: r, text: norm(it.label + ' ' + it.col + ' ' + name + ' ' + value) });
+      group.append(r);
+    }
+    profileIndex.push(entry);
+    body.append(group);
+  }
+  filterProfile();
+}
+
+function filterProfile() {
+  if (!profileIndex.length) return;
+  const q = state.tab === 'perfil' ? norm($('search').value.trim()) : '';
+  let shown = 0;
+  let total = 0;
+  for (const g of profileIndex) {
+    let any = false;
+    for (const r of g.rows) {
+      const ok = !q || r.text.includes(q);
+      r.row.hidden = !ok;
+      total++;
+      if (ok) {
+        any = true;
+        shown++;
+      }
+    }
+    g.group.hidden = !any;
+  }
+  $('p-empty').hidden = shown > 0;
+  $('p-status').textContent = q ? shown + ' de ' + total + ' datos' : 'Pulsa cualquier dato para copiarlo.';
+}
+
+function exportRecord() {
+  const { row, source } = state.record;
+  const exp = exporterById($('format').value);
+  const columns = Object.keys(row);
+  const data = exp.serialize([row], { columns, table: tableName() });
+  const name = 'mockdata_' + (source ? source.file : state.country + '_perfil-' + (state.personN + 1)) + '.' + exp.ext;
+  download(name, withBom(exp, data), exp.mime);
+  flashBtn($('p-download'), 'Exportado ✓');
+  $('p-status').textContent = 'Registro exportado en ' + exp.label + ' (' + name + ').';
+}
+
+function openRowInProfile(rowIndex) {
+  const rows = currentRows();
+  const row = rows[rowIndex];
+  const isDs = Boolean(state.profile);
+  const t = isDs ? state.plan.tables[state.view] : null;
+  const meta = metaOf(isDs ? t.fields : state.plan.fields);
+  const what = isDs ? 'Fila ' + (rowIndex + 1) + ' de «' + t.name + '»' : 'Fila ' + (rowIndex + 1) + (batches() > 1 ? ' del lote ' + (state.view + 1) : '');
+  const file = (isDs ? state.profile + '_' + t.name : state.country) + '_fila-' + (rowIndex + 1);
+  state.record = { row, meta, source: { what, file, country: planCountry().id } };
+  state.recordFromTable = true;
+  setTab('perfil');
+  renderRecord();
+  $('panel-perfil').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+// ---------- constructor de tablas ----------
+function defaultFields() {
+  state.selected = new Set(available().filter((f) => f.field.default).map((f) => f.id));
+}
+
+const presetIds = (p) => p.fields.map((s) => (typeof s === 'string' ? s : s.id));
+
+function buildPills() {
+  const box = $('preset-pills');
+  for (const p of presets) {
+    box.append(el('button', { type: 'button', class: 'pill', 'data-preset': p.id, 'aria-pressed': 'false', text: p.label, onclick: () => applyPreset(p) }));
+  }
+  const pbox = $('profile-pills');
+  for (const p of profiles) {
+    pbox.append(el('button', { type: 'button', class: 'pill', 'data-profile': p.id, 'aria-pressed': 'false', title: p.description || '', text: p.label, onclick: () => setProfile(state.profile === p.id ? null : p.id) }));
+  }
+}
+
+function applyPreset(p) {
+  if (state.profile) setProfile(null, false);
+  const ok = new Set(available().map((f) => f.id));
+  state.selected = new Set(presetIds(p).filter((id) => ok.has(id)));
+  renderChips();
+  refresh();
+  syncAdd();
+}
+
+function setProfile(id, doRefresh = true) {
+  state.profile = id;
+  state.view = 0;
+  const p = profiles.find((x) => x.id === id);
+  if (p && p.config.country) {
+    $('country').value = p.config.country;
+    const root = p.config.tables.find((t) => !t.parent);
+    $('count').value = String(Math.min(root.count || 25, MAX_PROFILE_ROOT));
+  } else {
+    $('country').value = state.country;
+  }
+  $('country').disabled = Boolean(p);
+  $('country-help').hidden = !p;
+  if (p) $('country-help').textContent = 'El perfil fija el país. ' + (p.description || '');
+  $('batches-field').hidden = Boolean(p);
+  $('count').max = String(p ? MAX_PROFILE_ROOT : MAX_BATCH);
+  if (doRefresh) {
+    renderChips();
+    refresh();
+    syncAdd();
+  }
+}
+
+function syncPills() {
+  const sel = [...state.selected].sort().join(',');
+  document.querySelectorAll('[data-preset]').forEach((b) => {
+    const p = presets.find((x) => x.id === b.dataset.preset);
+    const ok = new Set(available().map((f) => f.id));
+    const ids = presetIds(p).filter((x) => ok.has(x)).sort().join(',');
+    b.setAttribute('aria-pressed', String(!state.profile && ids === sel));
+  });
+  document.querySelectorAll('[data-profile]').forEach((b) => b.setAttribute('aria-pressed', String(state.profile === b.dataset.profile)));
+}
+
+function renderChips() {
+  const box = $('fields');
+  box.replaceChildren();
+  syncPills();
+  if (state.profile) {
+    $('fields-legend').firstChild.textContent = 'Tablas del perfil ';
+    if (!state.dataset) {
+      $('field-count').textContent = '';
+      return;
+    }
+    $('field-count').textContent = '(' + state.dataset.length + ')';
+    state.dataset.forEach((t, i) => {
+      const meta = state.plan.tables[i];
+      const b = el('button', { type: 'button', class: 'chip table-chip', 'aria-pressed': String(i === state.view) },
+        el('small', { text: meta.parent ? 'hija de ' + meta.parent : 'principal' }),
+        document.createTextNode(t.name + ' · ' + fmt(t.rows.length)));
+      b.addEventListener('click', () => {
+        state.view = i;
+        renderChips();
+        renderOutput();
+      });
+      box.append(b);
+    });
+    return;
+  }
+  $('fields-legend').firstChild.textContent = 'Campos elegidos ';
+  const chosen = FIELDS.filter((f) => state.selected.has(f.id));
+  $('field-count').textContent = '(' + chosen.length + ')';
+  if (!chosen.length) box.append(el('span', { class: 'empty', text: 'Aún no hay campos. Añade uno o carga una plantilla.' }));
+  for (const f of chosen) {
+    const b = el('button', { type: 'button', class: 'chip', 'aria-label': 'Quitar ' + f.id, title: f.id },
+      el('small', { text: f.cat.label }), document.createTextNode(fieldTitle(f.id) + ' ×'));
+    b.addEventListener('click', () => {
+      state.selected.delete(f.id);
+      renderChips();
+      refresh();
+      syncAdd();
+    });
+    box.append(b);
+  }
+  box.append(el('button', { type: 'button', class: 'chip add', text: '+ Añadir campos', onclick: openPicker }));
+}
+
+// Selector de campos (diálogo)
+function openPicker() {
+  const groups = $('fd-groups');
+  groups.replaceChildren();
+  const c = country();
+  $('fd-note').textContent = available(c).length + ' campos disponibles para ' + flagOf(c.id) + ' ' + c.name + '. Los cambios se aplican al momento.';
+  for (const cat of categories) {
+    const fields = available(c).filter((f) => f.cat === cat);
+    if (!fields.length) continue;
+    const toggle = el('button', { type: 'button', class: 'link-btn', text: 'Todos' });
+    const g = el('div', { class: 'picker-group' }, el('h3', {}, document.createTextNode(cat.label), toggle));
+    for (const f of fields) {
+      const cb = el('input', { type: 'checkbox', value: f.id });
+      cb.checked = state.selected.has(f.id);
+      cb.addEventListener('change', () => {
+        if (cb.checked) state.selected.add(f.id);
+        else state.selected.delete(f.id);
+        pickerChanged();
+      });
+      g.append(el('label', { class: 'check', 'data-text': norm(fieldTitle(f.id) + ' ' + f.id + ' ' + cat.label) }, cb, el('span', {}, document.createTextNode(fieldTitle(f.id) + ' '), el('small', { text: f.field.key }))));
+    }
+    toggle.addEventListener('click', () => {
+      const boxes = [...g.querySelectorAll('input')].filter((x) => !x.closest('label').hidden);
+      const on = boxes.some((x) => !x.checked);
+      for (const x of boxes) {
+        x.checked = on;
+        if (on) state.selected.add(x.value);
+        else state.selected.delete(x.value);
+      }
+      pickerChanged();
+    });
+    groups.append(g);
+  }
+  $('fd-search').value = '';
+  $('fields-dialog').showModal();
+  $('fd-search').focus();
+}
+function filterPicker() {
+  const q = norm($('fd-search').value.trim());
+  $('fd-groups').querySelectorAll('.picker-group').forEach((g) => {
+    let any = false;
+    g.querySelectorAll('label').forEach((l) => {
+      const ok = !q || l.dataset.text.includes(q);
+      l.hidden = !ok;
+      any ||= ok;
+    });
+    g.hidden = !any;
+  });
+}
+function pickerAll(on) {
+  $('fd-groups').querySelectorAll('label:not([hidden]) input').forEach((x) => {
+    x.checked = on;
+    if (on) state.selected.add(x.value);
+    else state.selected.delete(x.value);
+  });
+  pickerChanged();
+}
+let pickerTimer = 0;
+function pickerChanged() {
+  renderChips();
+  syncAdd();
+  clearTimeout(pickerTimer);
+  pickerTimer = setTimeout(refresh, 120);
+}
+
+// ---------- opciones, configuración y enlace ----------
+const tableName = () => {
+  const t = $('table').value.trim();
+  return /^[A-Za-z_][A-Za-z0-9_]*$/.test(t) ? t : 'datos_qa';
+};
+const batches = () => (state.profile ? 1 : Number($('batches').value) || 1);
+const intIn = (id, min, max) => {
+  const v = Number($(id).value);
+  return Number.isInteger(v) && v >= min && v <= max ? v : null;
+};
+
+function readConfig() {
+  const errors = [];
+  const count = intIn('count', 1, state.profile ? MAX_PROFILE_ROOT : MAX_BATCH);
+  if (count === null) errors.push(state.profile ? 'Las filas de la tabla principal van de 1 a ' + fmt(MAX_PROFILE_ROOT) + ' en la web.' : 'Las filas por lote van de 1 a ' + fmt(MAX_BATCH) + '.');
+  const nb = state.profile ? 1 : intIn('batches', 1, 100);
+  if (nb === null) errors.push('Los lotes van de 1 a 100.');
+  if (count && nb && count * nb > MAX_TOTAL) errors.push('El total supera ' + fmt(MAX_TOTAL) + ' registros.');
+  const edge = intIn('edge', 0, 100);
+  const blank = intIn('blank', 0, 100);
+  if (edge === null || blank === null) errors.push('Los porcentajes van de 0 a 100.');
+  const amin = intIn('age-min', 0, 120);
+  const amax = intIn('age-max', 0, 120);
+  if (amin === null || amax === null || amin > amax) errors.push('Revisa la edad mínima y máxima.');
+  if (!state.profile && !state.selected.size) errors.push('Elige al menos un campo, o carga una plantilla o un perfil.');
+  if (errors.length) return { errors };
+  const common = {
+    seed: seedValue(), validity: validity(), blankRate: blank, edgeRate: edge, edgeKind: $('edge-kind').value,
+    marker: $('marker').checked, age: { min: amin, max: amax }, format: $('format').value, table: tableName(),
+  };
+  if (state.profile) return { config: { ...common, profile: state.profile, count } };
+  const fields = FIELDS.filter((f) => state.selected.has(f.id)).map((f) => f.id);
+  return { config: { ...common, country: state.country, count, batches: nb, fields } };
+}
+
+function writeHash(cfg) {
+  const p = new URLSearchParams({ s: cfg.seed, n: cfg.count, f: cfg.format, v: cfg.validity });
+  if (cfg.profile) p.set('p', cfg.profile);
+  else {
+    p.set('c', cfg.country);
+    p.set('k', cfg.fields.join(','));
+    if (cfg.batches > 1) p.set('b', cfg.batches);
+  }
+  if (cfg.format === 'sql' && cfg.table !== 'datos_qa') p.set('t', cfg.table);
+  if (cfg.edgeRate) p.set('x', cfg.edgeRate + ':' + cfg.edgeKind);
+  if (cfg.blankRate) p.set('e', cfg.blankRate);
+  if (!cfg.marker) p.set('m', '0');
+  if (cfg.age.min !== 18 || cfg.age.max !== 85) p.set('a', cfg.age.min + '-' + cfg.age.max);
   history.replaceState(null, '', '#' + p.toString());
 }
 
 function readHash() {
   const p = new URLSearchParams(location.hash.slice(1));
-  if (!p.has('k') && !p.has('p')) return;
-  const setIf = (id, v) => {
+  if (!p.has('k') && !p.has('p')) return false;
+  const set = (id, v) => {
     if (v !== null) $(id).value = v;
   };
-  if (countries.some((c) => c.id === p.get('c'))) $('country').value = p.get('c');
+  set('seed', p.get('s'));
+  set('count', p.get('n'));
+  set('batches', p.get('b'));
+  set('table', p.get('t'));
+  set('blank', p.get('e'));
   if (exporters.some((e) => e.id === p.get('f'))) $('format').value = p.get('f');
-  setIf('count', p.get('n'));
-  setIf('batches', p.get('b'));
-  setIf('seed', p.get('s'));
-  setIf('blank', p.get('e'));
-  setIf('table', p.get('t'));
-  if (p.has('m')) $('marker').checked = p.get('m') === '1';
-  if (['safe', 'valid', 'invalid'].includes(p.get('v'))) $('validity').value = p.get('v');
-  if (['both', 'boundary', 'negative'].includes(p.get('xk'))) $('edge-kind').value = p.get('xk');
-  setIf('edge', p.get('x'));
-  const age = /^(\d+)-(\d+)$/.exec(p.get('a') || '');
-  if (age) {
-    $('age-min').value = age[1];
-    $('age-max').value = age[2];
+  if (['safe', 'valid', 'invalid'].includes(p.get('v'))) $('generator').elements.validity.value = p.get('v');
+  const x = /^(\d+):(\w+)$/.exec(p.get('x') || '');
+  if (x) {
+    $('edge').value = x[1];
+    $('edge-kind').value = x[2];
   }
-  if (profiles.some((x) => x.id === p.get('p'))) {
-    $('profile').value = p.get('p');
-    form.elements.mode.value = 'profile';
+  const a = /^(\d+)-(\d+)$/.exec(p.get('a') || '');
+  if (a) {
+    $('age-min').value = a[1];
+    $('age-max').value = a[2];
   }
-  applyCountry();
-  applyProfile(false);
+  if (p.get('m') === '0') $('marker').checked = false;
+  if (countryById(p.get('c'))) state.country = p.get('c');
   if (p.has('k')) {
-    const wanted = new Set(p.get('k').split(',').filter(Boolean));
-    checkboxes().forEach((c) => (c.checked = wanted.has(c.value)));
+    const ok = new Set(available().map((f) => f.id));
+    state.selected = new Set(p.get('k').split(',').filter((id) => ok.has(id)));
   }
-}
-
-// ---------- Generación (en vivo) ----------
-
-function readOptions() {
-  return {
-    profile: profileId() || null,
-    country: countryById($('country').value),
-    count: Number($('count').value),
-    batches: profileId() ? 1 : Number($('batches').value),
-    seed: $('seed').value.trim() || 'qa-demo',
-    blankRate: Number($('blank').value),
-    marker: $('marker').checked,
-    validity: $('validity').value,
-    edgeRate: Number($('edge').value),
-    edgeKind: $('edge-kind').value,
-    age: { min: Number($('age-min').value), max: Number($('age-max').value) },
-    selected: checkboxes().filter((c) => c.checked).map((c) => c.value),
-  };
-}
-
-// Configuración del núcleo (la misma que usaría el CLI con --config).
-function toConfig(o) {
-  const common = {
-    seed: o.seed, blankRate: o.blankRate, marker: o.marker, validity: o.validity,
-    edgeRate: o.edgeRate, edgeKind: o.edgeKind, age: o.age, format: $('format').value, table: $('table').value.trim() || 'datos_qa',
-  };
-  if (o.profile) return { ...common, profile: o.profile, count: o.count };
-  return { ...common, country: o.country.id, count: o.count, batches: o.batches, fields: o.selected };
-}
-
-function getBatch(i) {
-  if (isProfile()) return state.dataset[i].rows;
-  if (!state.cache[i]) state.cache[i] = generateBatch(state.plan, i);
-  return state.cache[i];
-}
-const views = () => (isProfile() ? state.dataset.length : state.opts.batches);
-
-const ACTION_IDS = ['copy', 'download-batch', 'more-btn', 'preview-rows', 'page-select', 'rec-prev', 'rec-next', 'rec-index', 'rec-copy', 'rec-download', 'copy-link-2'];
-
-function setEnabled(on) {
-  for (const id of ACTION_IDS) $(id).disabled = !on;
-  $('download-all').hidden = Boolean(state.opts) && !isProfile() && state.opts.batches < 2; // con un solo lote, sobra
-  if (!on) closeMenu();
-  if (on) {
-    $('copy').disabled = Boolean(currentExporter().binary);
-    $('download-all-hint').textContent = fmt(totalRows()) + ' registros en ' + views() + (isProfile() ? ' tablas' : ' lotes');
+  if (profiles.some((x2) => x2.id === p.get('p'))) {
+    const count = $('count').value;
+    setProfile(p.get('p'), false);
+    $('count').value = count;
   }
+  return true;
 }
 
-function clearResult(message) {
-  state.opts = null;
+// ---------- generar y pintar la salida ----------
+function setStatus(msg, error = false) {
+  $('status').textContent = msg;
+  $('status').classList.toggle('error', error);
+}
+
+function clearOutput(message) {
+  state.key = '';
   state.plan = null;
   state.config = null;
   state.dataset = null;
-  state.key = '';
   state.cache = [];
-  $('preview').tHead.replaceChildren();
-  $('preview').tBodies[0].replaceChildren();
-  $('record-cards').replaceChildren(emptyCard(message));
   $('output').value = '';
-  $('stats').textContent = '';
-  $('preview-count').textContent = '';
-  $('pager').replaceChildren();
-  $('pager-info').textContent = '';
-  $('page-select').replaceChildren();
-  for (const id of ['stat-rows', 'stat-batches', 'stat-fields', 'stat-size', 'stat-validity', 'stat-edge']) $(id).textContent = '–';
-  $('hero-title').textContent = 'Sin datos';
-  $('hero-sub').textContent = 'Revisa la configuración.';
-  $('hero-meta').textContent = '';
-  $('hero-badge').hidden = true;
-  $('avatar-initials').textContent = '!';
-  $('rec-total').textContent = '/ –';
-  document.querySelector('.datagen-batch').hidden = true;
-  $('batch-select').replaceChildren();
-  setEnabled(false);
-  say(message, 'error');
-}
-
-function emptyCard(message) {
-  const div = document.createElement('div');
-  div.className = 'card empty';
-  const p = document.createElement('p');
-  p.textContent = message;
-  div.append(p);
-  return div;
+  $('out-table').querySelector('thead').replaceChildren();
+  $('out-table').querySelector('tbody').replaceChildren();
+  $('out-note').hidden = true;
+  $('batch-wrap').hidden = true;
+  $('download-all').hidden = true;
+  for (const id of ['copy', 'download', 'download-config', 'copy-link']) $(id).disabled = true;
+  setStatus(message, true);
+  if (state.profile) renderChips();
 }
 
 function refresh() {
-  if (!form.checkValidity()) {
-    clearResult('Hay valores fuera de rango en la configuración.');
-    return;
-  }
-  const o = readOptions();
-  if (!o.profile && o.selected.length === 0) {
-    clearResult('Elige al menos un campo, o prueba un preajuste o un perfil.');
-    return;
-  }
-  if (!o.profile && o.count * o.batches > MAX_TOTAL_ROWS) {
-    clearResult('El total supera ' + fmt(MAX_TOTAL_ROWS) + ' registros. Reduce los registros por lote o los lotes.');
-    return;
-  }
-  if (o.profile && o.count > MAX_PROFILE_ROOT) {
-    clearResult('Con un perfil, la tabla principal admite hasta ' + MAX_PROFILE_ROOT + ' registros en la web. Para más, usa el CLI.');
-    return;
-  }
-  const config = toConfig(o);
+  const { config, errors } = readConfig();
+  $('table-field').hidden = $('format').value !== 'sql';
+  if (errors) return clearOutput(errors.join(' '));
   let plan;
   try {
     plan = normalizeConfig(config);
   } catch (e) {
     if (!(e instanceof ConfigError)) throw e;
-    clearResult(e.errors.join(' '));
-    return;
+    return clearOutput(e.errors.join(' '));
   }
   const { format, table, ...rest } = config; // el formato y la tabla SQL no cambian los datos
   const key = JSON.stringify(rest);
   if (key !== state.key) {
-    state.key = key;
     state.cache = [];
-    state.page = 0;
-    state.record = 0;
     try {
       state.dataset = plan.mode === 'dataset' ? generateDataset(plan) : null;
     } catch (e) {
       if (!(e instanceof GenerationError)) throw e;
-      clearResult(e.message);
-      return;
+      return clearOutput(e.message);
     }
+    state.key = key;
+    if (state.recordFromTable) state.recordFromTable = false;
   }
-  state.opts = o;
   state.plan = plan;
   state.config = config;
-  state.current = Math.min(state.current, views() - 1);
-  fillBatchSelect();
-  try {
-    render();
-  } catch (e) {
-    if (!(e instanceof GenerationError)) throw e;
-    clearResult(e.message);
-    return;
-  }
-  writeHash(o);
-  say('Listo');
+  state.view = Math.min(state.view, views() - 1);
+  for (const id of ['copy', 'download', 'download-config', 'copy-link']) $(id).disabled = false;
+  fillViewSelect();
+  if (state.profile) renderChips();
+  renderOutput();
+  writeHash(config);
 }
 
-function totalRows() {
-  return isProfile() ? state.dataset.reduce((a, t) => a + t.rows.length, 0) : state.opts.count * state.opts.batches;
-}
-
-// ---------- Metadatos de columnas (categoría y etiqueta) ----------
-
-function columnInfo() {
-  const fields = isProfile() ? (state.plan.tables[state.current] || {}).fields || [] : state.plan.fields;
-  const info = new Map();
-  for (const f of fields) {
-    if (f.kind === 'gen' && f.id) info.set(f.column, { cat: f.id.split('.')[0], label: f.field.label });
-    else info.set(f.column, { cat: '_extra', label: f.column });
-  }
-  return info;
-}
-
-const NAME_KEYS = ['nombre_completo'];
-const COMPANY_KEYS = ['razon_social', 'empresa', 'nombre_empresa'];
-const BADGE_KEYS = ['puesto', 'cargo', 'departamento', 'plan', 'estado', 'tipo', 'sector', 'tarifa'];
-const SUB_KEYS = ['email', 'email_empleado', 'email_corporativo', 'email_contacto', 'telefono', 'web'];
-
-function recordTitle(row) {
-  const pick = (keys) => keys.map((k) => row[k]).find((v) => typeof v === 'string' && v);
-  let name = pick(NAME_KEYS);
-  if (!name && row.nombre) name = [row.nombre, row.apellidos].filter(Boolean).join(' ');
-  if (!name) name = pick(COMPANY_KEYS);
-  if (!name) {
-    const base = isProfile() ? tableName().charAt(0).toUpperCase() + tableName().slice(1) : 'Registro';
-    name = base + ' #' + (state.record + 1);
-  }
-  return { name: String(name), badge: pick(BADGE_KEYS), sub: pick(SUB_KEYS) };
-}
-
-function initials(name) {
-  const parts = name.replace(/[^\p{L}\p{N} ]/gu, ' ').trim().split(/\s+/).filter(Boolean);
-  return ((parts[0] || '?')[0] + (parts[1] ? parts[1][0] : '')).toUpperCase();
-}
-function hue(text) {
-  let h = 0;
-  for (const ch of text) h = (h * 31 + ch.charCodeAt(0)) % 360;
-  return h;
-}
-
-// ---------- Resultado ----------
-
-function fillBatchSelect() {
-  const select = $('batch-select');
-  const labels = isProfile()
-    ? state.dataset.map((t) => t.name + ' (' + t.rows.length + ')')
-    : Array.from({ length: state.opts.batches }, (_, i) => 'Lote ' + (i + 1) + ' de ' + state.opts.batches);
-  if (Array.from(select.options, (op) => op.text).join('|') !== labels.join('|')) {
-    select.replaceChildren(...labels.map((text, i) => new Option(text, String(i))));
-  }
-  select.value = String(state.current);
-  select.disabled = labels.length < 2;
-  document.querySelector('.datagen-batch').hidden = labels.length < 2;
-}
-
+const views = () => (state.dataset ? state.dataset.length : batches());
+// País de los datos de la tabla: el del perfil relacional, o el elegido.
+const planCountry = () => countryById(state.profile ? profiles.find((p) => p.id === state.profile).config.country : state.country) || country();
 const currentExporter = () => exporterById($('format').value);
-const tableName = () => (isProfile() ? state.dataset[state.current].name : $('table').value.trim() || 'datos_qa');
-const exportOptions = () => ({ columns: state.columns, table: tableName() });
+const needsBom = (exp) => exp.id === 'csv' || exp.id === 'tsv';
+const withBom = (exp, data) => (needsBom(exp) && typeof data === 'string' ? BOM + data : data);
+const totalRows = () => (state.dataset ? state.dataset.reduce((a, t) => a + t.rows.length, 0) : state.config.count * batches());
 
-function renderHero(rows) {
-  const o = state.opts;
-  const row = rows[state.record];
-  const t = recordTitle(row);
-  $('hero-title').textContent = t.name;
-  $('hero-badge').textContent = t.badge || (isProfile() ? tableName() : state.plan.country.name);
-  $('hero-badge').hidden = false;
-  $('hero-sub').textContent = t.sub || '';
-  $('avatar-initials').textContent = initials(t.name);
-  $('avatar').style.setProperty('--avatar-hue', String(hue(t.name)));
-  const where = isProfile() ? 'Tabla ' + tableName() : views() > 1 ? 'Lote ' + (state.current + 1) + ' de ' + views() : null;
-  $('hero-meta').textContent = ['Registro ' + fmt(state.record + 1) + ' de ' + fmt(rows.length), where, 'Semilla ' + o.seed].filter(Boolean).join(' · ');
-  $('rec-index').max = String(rows.length);
-  $('rec-index').value = String(state.record + 1);
-  $('rec-total').textContent = '/ ' + fmt(rows.length);
-  $('rec-prev').disabled = state.record === 0;
-  $('rec-next').disabled = state.record >= rows.length - 1;
-  const crumb = isProfile()
-    ? profiles.find((p) => p.id === o.profile).label
-    : (activePreset() ? activePreset().dataset.label : 'Selección personalizada') + ' · ' + state.plan.country.name;
-  $('crumb-current').textContent = crumb;
+function currentRows() {
+  if (state.dataset) return state.dataset[state.view].rows;
+  if (!state.cache[state.view]) state.cache[state.view] = generateBatch(state.plan, state.view);
+  return state.cache[state.view];
 }
-
-function copyButton(label, getText) {
-  const b = document.createElement('button');
-  b.type = 'button';
-  b.className = 'copy-val';
-  b.setAttribute('aria-label', 'Copiar ' + label);
-  b.title = 'Copiar ' + label;
-  b.innerHTML = ICON.copy;
-  b.addEventListener('click', () => copyText(getText(), b, label + ' copiado.'));
-  return b;
+function currentColumns() {
+  return state.dataset ? state.plan.tables[state.view].columns : state.plan.columns;
 }
+const exportOptions = () => ({ columns: currentColumns(), table: state.dataset ? state.plan.tables[state.view].name : tableName() });
+const baseName = () => 'mockdata_' + (state.profile || state.country) + '_' + seedValue().replace(/[^\w-]+/g, '-');
+const viewSuffix = () => (state.dataset ? state.plan.tables[state.view].name : batches() > 1 ? 'lote-' + (state.view + 1) : '');
 
-// Ficha: los campos del registro agrupados en tarjetas por categoría, en dos columnas equilibradas.
-function renderRecord(rows) {
-  const row = rows[state.record];
-  const info = columnInfo();
-  const groups = new Map();
-  for (const col of state.columns) {
-    const meta = info.get(col) || { cat: '_extra', label: col };
-    if (!groups.has(meta.cat)) groups.set(meta.cat, []);
-    groups.get(meta.cat).push({ col, label: meta.label });
+function fillViewSelect() {
+  const sel = $('batch-select');
+  const n = views();
+  $('batch-wrap').hidden = n < 2 || Boolean(state.dataset);
+  $('batch-label').textContent = 'Lote';
+  if (!state.dataset && n > 1) {
+    sel.replaceChildren(...Array.from({ length: n }, (_, i) => el('option', { value: String(i), text: (i + 1) + ' de ' + n })));
+    sel.value = String(state.view);
   }
-  const cards = [];
-  for (const [catId, items] of groups) {
-    const cat = categories.find((c) => c.id === catId);
-    const title = cat ? cat.label : isProfile() ? 'Relaciones y calculados' : 'Otros datos';
-    const card = document.createElement('section');
-    card.className = 'card';
-    const head = document.createElement('header');
-    head.className = 'card-head';
-    const h = document.createElement('h3');
-    h.innerHTML = cat ? CATEGORY_ICONS[cat.id] || FALLBACK_ICON : ICON.extra;
-    h.append(title);
-    const obj = Object.fromEntries(items.map((i) => [i.col, row[i.col]]));
-    const btn = copyButton(title, () => JSON.stringify(obj, null, 2));
-    btn.className = 'icon-btn';
-    head.append(h, btn);
-    const dl = document.createElement('dl');
-    dl.className = 'kv';
-    for (const item of items) {
-      const div = document.createElement('div');
-      const dt = document.createElement('dt');
-      dt.textContent = item.label;
-      dt.title = item.col;
-      const dd = document.createElement('dd');
-      const val = document.createElement('span');
-      val.className = 'val';
-      val.textContent = show(row[item.col]);
-      if (row[item.col] === null || row[item.col] === '') val.classList.add('is-empty');
-      const text = String(row[item.col] ?? '');
-      if (text.length > 24) div.className = 'wide';
-      dd.append(val, copyButton(item.label, () => text));
-      div.append(dt, dd);
-      dl.append(div);
-    }
-    card.append(head, dl);
-    cards.push({ card, weight: items.length + 2 });
-  }
-  if (isProfile()) cards.unshift(...relationCards(row));
-  // Reparto en dos columnas: cada tarjeta va a la columna más corta.
-  const cols = [document.createElement('div'), document.createElement('div')];
-  const weight = [0, 0];
-  cols.forEach((c) => (c.className = 'col'));
-  for (const { card, weight: w } of cards) {
-    const i = weight[0] <= weight[1] ? 0 : 1;
-    cols[i].append(card);
-    weight[i] += w;
-  }
-  $('record-cards').replaceChildren(...cols);
+  const all = $('download-all');
+  all.hidden = n < 2;
+  all.textContent = state.dataset ? 'Descargar todo (ZIP)' : 'Descargar los ' + n + ' lotes';
 }
 
-
-// Perfiles: tarjetas con el registro padre y los hijos del registro actual (clic para abrir su ficha).
-function relationCards(row) {
-  const tables = state.plan.tables;
-  const me = tables[state.current];
-  const out = [];
-  const summary = (t, r) => {
-    const cols = state.dataset[tables.indexOf(t)].columns.filter((c) => c !== t.foreignKey && c !== 'synthetic' && c !== 'edge_cases' && !/^(id|uuid)$/.test(c));
-    return cols.slice(0, 3).map((c) => show(r[c])).join(' · ');
-  };
-  const card = (title, items, total) => {
-    const section = document.createElement('section');
-    section.className = 'card';
-    const head = document.createElement('header');
-    head.className = 'card-head';
-    const h = document.createElement('h3');
-    h.innerHTML = ICON.links;
-    h.append(title);
-    const n = document.createElement('span');
-    n.className = 'tab-count';
-    n.textContent = String(total);
-    head.append(h, n);
-    const list = document.createElement('div');
-    list.className = 'rel-list';
-    if (!items.length) {
-      const p = document.createElement('p');
-      p.className = 'hint';
-      p.textContent = 'Sin registros relacionados.';
-      list.append(p);
-    }
-    for (const { t, r, index } of items) {
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.className = 'rel-item';
-      const main = document.createElement('span');
-      main.textContent = summary(t, r);
-      const sub = document.createElement('small');
-      sub.textContent = t.name + ' · registro ' + (index + 1);
-      b.append(main, sub);
-      b.addEventListener('click', () => {
-        state.current = tables.indexOf(t);
-        state.record = index;
-        state.page = 0;
-        fillBatchSelect();
-        render();
-      });
-      list.append(b);
-    }
-    if (total > items.length) {
-      const more = document.createElement('p');
-      more.className = 'hint';
-      more.textContent = '… y ' + (total - items.length) + ' más (ver la pestaña Tabla).';
-      list.append(more);
-    }
-    section.append(head, list);
-    return { card: section, weight: Math.min(items.length, 8) + 3 };
-  };
-  if (me.parent) {
-    const pt = tables.find((t) => t.name === me.parent);
-    const rows = state.dataset[tables.indexOf(pt)].rows;
-    const index = rows.findIndex((r) => r[me.references] === row[me.foreignKey]);
-    if (index >= 0) out.push(card('Pertenece a ' + pt.name, [{ t: pt, r: rows[index], index }], 1));
-  }
-  for (const t of tables.filter((x) => x.parent === me.name)) {
-    const rows = state.dataset[tables.indexOf(t)].rows;
-    const kids = [];
-    rows.forEach((r, index) => {
-      if (r[t.foreignKey] === row[t.references]) kids.push({ t, r, index });
-    });
-    out.push(card(t.name.charAt(0).toUpperCase() + t.name.slice(1), kids.slice(0, 12), kids.length));
-  }
-  return out;
-}
-
-function sortedRows(rows) {
-  const { col, dir } = state.sort;
-  if (!col || !state.columns.includes(col)) return rows.map((r, i) => [r, i]);
-  const collator = new Intl.Collator('es', { numeric: true, sensitivity: 'base' });
-  return rows.map((r, i) => [r, i]).sort(([a], [b]) => {
-    const x = a[col];
-    const y = b[col];
-    if (x === null || x === '') return y === null || y === '' ? 0 : 1;
-    if (y === null || y === '') return -1;
-    return dir * (typeof x === 'number' && typeof y === 'number' ? x - y : collator.compare(String(x), String(y)));
-  });
-}
-
-function sortBy(col) {
-  state.sort = state.sort.col === col ? { col, dir: -state.sort.dir } : { col, dir: 1 };
-  state.page = 0;
-  renderPreview(getBatch(state.current));
-}
-
-function pageButton(label, page, { current = false, aria } = {}) {
-  const b = document.createElement('button');
-  b.type = 'button';
-  b.className = 'page-btn';
-  b.textContent = label;
-  if (aria) b.setAttribute('aria-label', aria);
-  if (current) b.setAttribute('aria-current', 'page');
-  if (page === null) b.disabled = true;
-  else b.addEventListener('click', () => goToPage(page));
-  return b;
-}
-
-function renderPager(total, size, pages) {
-  const p = state.page;
-  const host = $('pager');
-  host.replaceChildren(
-    pageButton('«', p > 0 ? 0 : null, { aria: 'Primera página' }),
-    pageButton('‹', p > 0 ? p - 1 : null, { aria: 'Página anterior' }),
-  );
-  const from = Math.max(0, Math.min(p - 2, pages - 5));
-  const to = Math.min(pages - 1, from + 4);
-  for (let i = from; i <= to; i++) host.append(pageButton(String(i + 1), i === p ? null : i, { current: i === p, aria: 'Página ' + (i + 1) }));
-  host.append(
-    pageButton('›', p < pages - 1 ? p + 1 : null, { aria: 'Página siguiente' }),
-    pageButton('»', p < pages - 1 ? pages - 1 : null, { aria: 'Última página' }),
-  );
-  const first = total ? p * size + 1 : 0;
-  $('pager-info').textContent = fmt(first) + ' – ' + fmt(Math.min(total, (p + 1) * size)) + ' de ' + fmt(total) + ' registros';
-  const select = $('page-select');
-  if (select.options.length !== pages) select.replaceChildren(...Array.from({ length: pages }, (_, i) => new Option(String(i + 1), String(i))));
-  select.value = String(p);
-}
-
-function goToPage(page) {
-  state.page = page;
-  renderPreview(getBatch(state.current));
-}
-
-function renderPreview(rows) {
-  const size = Number($('preview-rows').value);
-  const pages = Math.max(1, Math.ceil(rows.length / size));
-  state.page = Math.min(state.page, pages - 1);
-  const visible = sortedRows(rows).slice(state.page * size, (state.page + 1) * size);
-  const tr = document.createElement('tr');
-  const corner = document.createElement('th');
-  corner.scope = 'col';
-  corner.className = 'row-actions';
-  corner.innerHTML = '<span class="u-sr-only">Acciones</span>';
-  tr.append(corner);
-  for (const col of state.columns) {
-    const th = document.createElement('th');
-    th.scope = 'col';
-    const active = state.sort.col === col;
-    if (active) th.setAttribute('aria-sort', state.sort.dir === 1 ? 'ascending' : 'descending');
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.className = 'sort-btn' + (active ? ' is-sorted' + (state.sort.dir === -1 ? ' is-desc' : '') : '');
-    b.innerHTML = SORT_ICON;
-    b.prepend(col);
-    b.addEventListener('click', () => sortBy(col));
-    th.append(b);
-    tr.append(th);
-  }
-  $('preview').tHead.replaceChildren(tr);
-  const frag = document.createDocumentFragment();
-  for (const [row, index] of visible) {
-    const r = document.createElement('tr');
-    r.dataset.index = String(index);
-    if (index === state.record) r.className = 'is-current';
-    const actions = document.createElement('td');
-    actions.className = 'row-actions';
-    const open = document.createElement('button');
-    open.type = 'button';
-    open.className = 'icon-btn sm';
-    open.innerHTML = ICON.open;
-    open.setAttribute('aria-label', 'Ver ficha del registro ' + (index + 1));
-    open.title = 'Ver ficha';
-    open.addEventListener('click', (e) => {
-      e.stopPropagation();
-      openRecord(index);
-    });
-    const cp = copyButton('registro ' + (index + 1), () => serializeRows([row]).text);
-    cp.className = 'icon-btn sm';
-    cp.addEventListener('click', (e) => e.stopPropagation());
-    actions.append(open, cp);
-    r.append(actions);
-    for (const col of state.columns) {
-      const td = document.createElement('td');
-      td.textContent = show(row[col]);
-      r.append(td);
-    }
-    r.addEventListener('click', () => openRecord(index));
-    frag.append(r);
-  }
-  $('preview').tBodies[0].replaceChildren(frag);
-  const unit = isProfile() ? 'de la tabla «' + tableName() + '»' : 'del lote';
-  $('preview-count').textContent = 'Mostrando ' + fmt(visible.length) + ' de ' + fmt(rows.length) + ' registros ' + unit + '.';
-  renderPager(rows.length, size, pages);
-}
-
-const kb = (data) => {
-  const k = new Blob([data]).size / 1024;
-  return (k < 10 ? k.toFixed(1) : Math.round(k)) + ' KB';
-};
-
-function renderOutput(rows) {
+function renderOutput() {
   const exp = currentExporter();
-  const data = isProfile() ? serializeDataset(state.plan, state.dataset, exp) : exp.serialize(rows, exportOptions());
-  if (typeof data !== 'string') {
-    const what = isProfile() && !exp.dataset ? 'Con varias tablas, ' + exp.label + ' se descarga como ZIP con un fichero por tabla' : exp.label + ' es un formato binario';
-    $('output').value = what + ': usa «Descargar». La ficha y la tabla muestran los datos.';
+  const rows = currentRows();
+  const cols = currentColumns();
+  const suffix = viewSuffix();
+  $('filename').textContent = baseName().replace(/^mockdata_/, '') + (suffix ? '_' + suffix : '') + '.' + exp.ext;
+  const where = state.dataset ? 'tabla «' + state.plan.tables[state.view].name + '»' : batches() > 1 ? 'lote ' + (state.view + 1) + ' de ' + batches() : '';
+  const c = planCountry();
+  setStatus(fmt(rows.length) + ' filas · ' + cols.length + ' columnas · ' + flagOf(c.id) + ' ' + c.name + (where ? ' · ' + where : '') + (state.dataset ? ' · ' + fmt(totalRows()) + ' en total' : ''));
+  const notes = [];
+  if (state.mode === 'text') {
+    let text;
+    if (exp.binary) {
+      text = exporterById('json').serialize(rows, exportOptions());
+      notes.push(exp.label + ' es binario: aquí ves JSON y «Copiar» copia JSON; «Descargar» guarda el ' + exp.label + '.');
+    } else text = exp.serialize(rows, exportOptions());
+    if (text.length > OUTPUT_LIMIT) {
+      notes.push('Mostrando los primeros ' + fmt(OUTPUT_LIMIT) + ' de ' + fmt(text.length) + ' caracteres. «Copiar» y «Descargar» incluyen todo.');
+      text = text.slice(0, OUTPUT_LIMIT) + '\n…';
+    }
+    $('output').value = text;
   } else {
-    $('output').value = data.length > OUTPUT_LIMIT ? data.slice(0, OUTPUT_LIMIT) + '\n… (vista recortada: copiar y descargar incluyen todo)\n' : data;
+    renderTable(rows, cols);
+    if (rows.length > TABLE_LIMIT) notes.push('Mostrando ' + TABLE_LIMIT + ' de ' + fmt(rows.length) + ' filas. «Copiar» y «Descargar» incluyen todas.');
   }
-  $('tab-output').textContent = 'Salida · ' + exp.label;
-  const size = kb(data);
-  $('stats').textContent = exp.label + ' · ' + size + (isProfile() ? ' con todas las tablas' : ' en este lote');
-  const o = state.opts;
-  $('stat-size').textContent = size;
-  $('stat-rows').textContent = fmt(totalRows());
-  $('stat-batches').textContent = String(views());
-  $('stat-fields').textContent = String(isProfile() ? state.columns.length : state.plan.fields.length);
-  $('stat-validity').textContent = state.plan.country.level === 'full' ? VALIDITY_LABEL[o.validity] : 'Seguros (país básico)';
-  $('stat-edge').textContent = o.edgeRate > 0 ? o.edgeRate + ' % · ' + $('edge-kind').selectedOptions[0].text.toLowerCase() : 'No';
+  $('output').hidden = state.mode !== 'text';
+  $('out-table').hidden = state.mode !== 'table';
+  $('out-note').hidden = !notes.length;
+  $('out-note').textContent = notes.join(' ');
+  $('copy').textContent = exp.binary ? 'Copiar JSON' : 'Copiar';
+  const out = $('out');
+  out.classList.remove('flash');
+  void out.offsetWidth;
+  out.classList.add('flash');
 }
 
-function render() {
-  if (!state.opts) return;
-  state.columns = isProfile() ? state.dataset[state.current].columns : state.plan.columns;
-  const rows = getBatch(state.current);
-  state.record = Math.min(state.record, rows.length - 1);
-  renderHero(rows);
-  renderRecord(rows);
-  renderPreview(rows);
-  renderOutput(rows);
-  setEnabled(true);
-  $('rec-prev').disabled = state.record === 0;
-  $('rec-next').disabled = state.record >= rows.length - 1;
+function renderTable(rows, cols) {
+  const table = $('out-table').querySelector('table');
+  table.tHead.replaceChildren(el('tr', {}, el('th', { class: 'row-acts' }, el('span', { class: 'visually-hidden', text: 'Acciones' })), el('th', { text: '#' }), ...cols.map((c) => el('th', { text: c }))));
+  const body = document.createDocumentFragment();
+  rows.slice(0, TABLE_LIMIT).forEach((row, i) => {
+    const acts = el('td', { class: 'row-acts' },
+      el('button', { type: 'button', class: 'row-btn', title: 'Ver la ficha de esta fila', 'aria-label': 'Ver la ficha de la fila ' + (i + 1), html: ICON.open, onclick: () => openRowInProfile(i) }),
+      el('button', { type: 'button', class: 'row-btn', title: 'Copiar esta fila', 'aria-label': 'Copiar la fila ' + (i + 1), html: ICON.copy, onclick: (ev) => copyRow(i, ev.currentTarget) }),
+      el('button', { type: 'button', class: 'row-btn', title: 'Descargar esta fila', 'aria-label': 'Descargar la fila ' + (i + 1), html: ICON.down, onclick: (ev) => downloadRow(i, ev.currentTarget) }));
+    body.append(el('tr', {}, acts, el('td', { class: 'n', text: String(i + 1) }), ...cols.map((c) => el('td', { text: show(row[c]) }))));
+  });
+  table.tBodies[0].replaceChildren(body);
 }
 
-function goTo(i) {
-  if (!state.opts) return;
-  state.current = Math.max(0, Math.min(views() - 1, i));
-  state.page = 0;
-  state.record = 0;
-  $('batch-select').value = String(state.current);
-  render();
+// ---------- copiar y descargar ----------
+async function copyText(text, button, okMsg, statusEl = $('status')) {
+  try {
+    await navigator.clipboard.writeText(text);
+    if (button) flashBtn(button);
+    statusEl.textContent = okMsg;
+    if (statusEl === $('status')) statusEl.classList.remove('error');
+    return true;
+  } catch {
+    statusEl.textContent = 'El navegador no permitió copiar. Selecciona el texto y usa Ctrl+C.';
+    return false;
+  }
 }
 
-function setRecord(i) {
-  if (!state.opts) return;
-  const rows = getBatch(state.current);
-  state.record = Math.max(0, Math.min(rows.length - 1, i));
-  renderHero(rows);
-  renderRecord(rows);
-  for (const tr of $('preview').tBodies[0].rows) tr.classList.toggle('is-current', Number(tr.dataset.index) === state.record);
-}
-
-function openRecord(i) {
-  setRecord(i);
-  $('tab-record').click();
-  $('avatar').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
-}
-
-// ---------- Copiar y descargar ----------
-
-function flash(button, text) {
-  const el = button.querySelector('.label');
-  if (!el) {
-    // botón de icono: cambia el icono a una marca durante un momento
-    const original = button.dataset.icon || button.innerHTML;
-    button.dataset.icon = original;
+function flashBtn(button, label = 'Copiado ✓') {
+  if (button.classList.contains('row-btn')) {
+    const prev = button.innerHTML;
     button.innerHTML = ICON.check;
-    button.classList.add('is-done');
-    clearTimeout(button.flashTimer);
-    button.flashTimer = setTimeout(() => {
-      button.innerHTML = button.dataset.icon;
-      button.classList.remove('is-done');
-    }, 1400);
+    button.classList.add('done');
+    setTimeout(() => {
+      button.innerHTML = prev;
+      button.classList.remove('done');
+    }, 1300);
     return;
   }
-  const original = el.dataset.text || el.textContent;
-  el.dataset.text = original;
-  el.textContent = text;
-  clearTimeout(el.flashTimer);
-  el.flashTimer = setTimeout(() => (el.textContent = el.dataset.text), 1600);
+  const prev = button.dataset.label || button.textContent;
+  button.dataset.label = prev;
+  button.textContent = label;
+  button.classList.add('done');
+  setTimeout(() => {
+    button.textContent = button.dataset.label;
+    button.classList.remove('done');
+  }, 1600);
 }
 
-function download(name, data, mime) {
-  const blob = data instanceof Blob ? data : new Blob([data], { type: typeof data === 'string' ? mime + ';charset=utf-8' : mime });
+function download(name, data, mime = 'text/plain') {
+  const blob = data instanceof Blob ? data : new Blob([data], { type: mime + ';charset=utf-8' });
   const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = name;
+  const a = el('a', { href: url, download: name });
   document.body.append(a);
   a.click();
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-const needsBom = (exp) => exp.id === 'csv' || exp.id === 'tsv';
-const withBom = (exp, data) => (needsBom(exp) && typeof data === 'string' ? BOM + data : data);
-const baseName = () => 'mockdata_' + (state.opts.profile || state.plan.country.id);
-
-// Texto de unas filas en el formato elegido; los formatos binarios se copian como JSON.
-function serializeRows(rows) {
+function serializeText(rows) {
   const exp = currentExporter();
-  const data = exp.serialize(rows, exportOptions());
-  if (typeof data === 'string') return { text: data, label: exp.label };
+  if (!exp.binary) return { text: exp.serialize(rows, exportOptions()), label: exp.label };
   return { text: exporterById('json').serialize(rows, exportOptions()), label: 'JSON' };
 }
 
-async function copyText(text, button, okMessage) {
-  try {
-    await navigator.clipboard.writeText(text);
-    flash(button, '¡Copiado!');
-    say(okMessage);
-  } catch {
-    say('El navegador no permitió copiar. Selecciona el texto a mano.', 'error');
-  }
+function copyAll() {
+  const rows = currentRows();
+  const { text, label } = serializeText(rows);
+  copyText(text, $('copy'), 'Copiadas ' + fmt(rows.length) + ' filas en ' + label + ' (' + fmt(text.length) + ' caracteres).');
 }
-
-function copyCurrent() {
-  const rows = getBatch(state.current);
-  const what = isProfile() ? 'Tabla «' + tableName() + '»' : 'Lote ' + (state.current + 1);
-  copyText(currentExporter().serialize(rows, exportOptions()), $('copy'), what + ' copiado (' + fmt(rows.length) + ' registros).');
+function copyRow(i, button) {
+  const { text, label } = serializeText([currentRows()[i]]);
+  copyText(text, button, 'Fila ' + (i + 1) + ' copiada en ' + label + '.');
 }
-
-function copyRecord() {
-  const { text, label } = serializeRows([getBatch(state.current)[state.record]]);
-  copyText(text, $('rec-copy'), 'Registro ' + (state.record + 1) + ' copiado en ' + label + '.');
-}
-
-function downloadRecord() {
+function downloadRow(i, button) {
   const exp = currentExporter();
-  const data = exp.serialize([getBatch(state.current)[state.record]], exportOptions());
-  const suffix = (isProfile() ? tableName() + '_' : '') + 'registro-' + (state.record + 1);
-  download(baseName() + '_' + suffix + '.' + exp.ext, withBom(exp, data), exp.mime);
-  flash($('rec-download'), '¡Exportado!');
-  say('Registro ' + (state.record + 1) + ' exportado en ' + exp.label + '.');
+  const name = baseName() + (viewSuffix() ? '_' + viewSuffix() : '') + '_fila-' + (i + 1) + '.' + exp.ext;
+  download(name, withBom(exp, exp.serialize([currentRows()[i]], exportOptions())), exp.mime);
+  flashBtn(button);
+  setStatus('Fila ' + (i + 1) + ' descargada: ' + name);
 }
-
 function downloadCurrent() {
   const exp = currentExporter();
-  const data = exp.serialize(getBatch(state.current), exportOptions());
-  const suffix = isProfile() ? tableName() : 'lote-' + (state.current + 1);
-  download(baseName() + '_' + suffix + '.' + exp.ext, withBom(exp, data), exp.mime);
-  flash($('download-batch'), '¡Descargado!');
-  say('Descargado ' + (isProfile() ? 'la tabla «' + tableName() + '»' : 'el lote ' + (state.current + 1)) + ' en ' + exp.label + '.');
+  const name = baseName() + (viewSuffix() ? '_' + viewSuffix() : '') + '.' + exp.ext;
+  download(name, withBom(exp, exp.serialize(currentRows(), exportOptions())), exp.mime);
+  flashBtn($('download'), 'Descargado ✓');
+  setStatus('Descargado ' + name + '.');
 }
 
 // La descarga completa se genera en un worker: misma configuración, mismos bytes que el CLI.
 let worker = null;
 let jobId = 0;
 function downloadAll() {
-  closeMenu();
   const exp = currentExporter();
-  const info = isProfile() ? datasetFile(exp) : { ext: exp.ext, mime: exp.mime };
-  const name = baseName() + (isProfile() ? '' : '_todos') + '.' + info.ext;
+  const info = state.dataset ? datasetFile(exp) : { ext: exp.ext, mime: exp.mime };
+  const name = baseName() + (state.dataset ? '' : '_todos') + '.' + info.ext;
   const total = totalRows();
   const id = ++jobId;
   if (!worker) worker = new Worker(new URL('./worker.js', import.meta.url), { type: 'module' });
   $('download-all').disabled = true;
-  say('Generando ' + fmt(total) + ' registros en segundo plano…', 'busy');
+  setStatus('Generando ' + fmt(total) + ' registros en segundo plano…');
   worker.onmessage = ({ data }) => {
     if (data.id !== jobId) return;
     $('download-all').disabled = false;
-    if (!data.ok) {
-      say('No se pudo generar la descarga: ' + data.message, 'error');
-      return;
-    }
+    if (!data.ok) return setStatus('No se pudo generar la descarga: ' + data.message, true);
     download(name, new Blob(data.parts, { type: info.mime }));
-    say('Descargados ' + fmt(total) + ' registros en ' + exp.label + (info.ext === 'zip' ? ' (ZIP con un fichero por tabla)' : '') + '.');
+    setStatus('Descargados ' + fmt(total) + ' registros en ' + exp.label + (info.ext === 'zip' ? ' (ZIP con un fichero por tabla)' : '') + '.');
   };
-  worker.postMessage({ id, config: state.config, bom: needsBom(exp) && !isProfile() });
+  worker.postMessage({ id, config: state.config, bom: needsBom(exp) && !state.dataset });
 }
 
 function downloadConfig() {
-  closeMenu();
-  download(baseName() + '_config.json', JSON.stringify(state.config, null, 2) + '\n', 'application/json');
-  say('Configuración descargada: node bin/mockdata.js --config ' + baseName() + '_config.json');
+  const name = baseName() + '_config.json';
+  download(name, JSON.stringify(state.config, null, 2) + '\n', 'application/json');
+  flashBtn($('download-config'), 'Guardada ✓');
+  setStatus('Configuración guardada. En la terminal: node bin/mockdata.js --config ' + name);
 }
 
-function copyLink(button) {
-  closeMenu();
-  copyText(location.href, button, 'Enlace copiado: reproduce esta configuración y estos datos.');
-}
-
-function closeMenu() {
-  $('more-menu').hidden = true;
-  $('more-btn').setAttribute('aria-expanded', 'false');
-}
-function toggleMenu() {
-  const open = $('more-menu').hidden;
-  $('more-menu').hidden = !open;
-  $('more-btn').setAttribute('aria-expanded', String(open));
-  if (open) $('more-menu').querySelector('button:not([hidden])').focus();
-}
-
-// ---------- Vistas, tema ----------
-
-function showView(name, targetId) {
-  for (const v of document.querySelectorAll('.view')) v.hidden = v.dataset.view !== name;
-  for (const item of document.querySelectorAll('.nav-item[data-view]')) {
-    item.classList.toggle('is-active', item.dataset.view === name && item.dataset.target === targetId);
+// ---------- documentos por país ----------
+function renderDocs() {
+  const body = $('doc-rows');
+  body.replaceChildren();
+  $('doc-lede').textContent = 'MockData genera ' + DOCS.length + ' documentos de identidad de ' + countries.length + ' países con su formato real. Por defecto («Seguros») ninguno puede pertenecer a una persona real. Pulsa «Probar» para cargarlo en el generador.';
+  for (const d of DOCS) {
+    const c = countryById(d.c);
+    let sample = '';
+    try {
+      const plan = normalizeConfig({ country: d.c, count: 1, seed: seedValue() + '·doc', fields: [d.id], marker: false, validity: 'safe' });
+      sample = show(Object.values(generateBatch(plan, 0)[0])[0]);
+    } catch { /* sin ejemplo */ }
+    const tr = el('tr', {},
+      el('th', { scope: 'row', text: flagOf(c.id) + ' ' + c.name }),
+      el('td', {}, el('span', { class: 'mono', text: d.label }), el('small', { class: 'mono', text: sample })),
+      el('td', { text: d.format }),
+      el('td', { text: d.control }),
+      el('td', {}, document.createTextNode(d.safe), d.always ? el('small', { text: 'en cualquier modo' }) : null),
+      el('td', {}, el('button', { type: 'button', class: 'pill', text: 'Probar', onclick: () => tryDoc(d) })));
+    body.append(tr);
   }
-  document.querySelector('.shell').dataset.view = name;
-  if (targetId) $(targetId).scrollIntoView({ block: 'start' });
-  else window.scrollTo(0, 0);
 }
 
-function applyTheme(theme) {
-  document.documentElement.dataset.theme = theme;
-  $('theme-toggle').setAttribute('aria-label', theme === 'dark' ? 'Cambiar a tema claro' : 'Cambiar a tema oscuro');
-  $('theme-toggle').querySelector('.theme-text').textContent = theme === 'dark' ? 'Tema oscuro' : 'Tema claro';
+function tryDoc(d) {
+  if (d.c !== state.country) setCountry(d.c);
+  state.quick = d.id;
+  state.quickN = 0;
+  if (!state.profile) state.selected.add(d.id);
+  afterCountryChange();
+  setTab('dato');
+  $('search').scrollIntoView({ behavior: 'smooth', block: 'center' });
 }
 
-// ---------- Eventos ----------
+// ---------- tema ----------
+function toggleTheme() {
+  const root = document.documentElement;
+  const dark = root.dataset.theme ? root.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+  root.dataset.theme = dark ? 'light' : 'dark';
+  try {
+    localStorage.setItem(THEME_KEY, root.dataset.theme);
+  } catch { /* almacenamiento bloqueado */ }
+}
 
+// ---------- eventos ----------
 function bind() {
-  const live = debounce(refresh, 180);
-  form.addEventListener('submit', (e) => e.preventDefault());
-  const local = new Set(['preview-rows', 'page-select', 'batch-select', 'field-search', 'rec-index']);
-  form.addEventListener('input', (e) => {
-    if (!local.has(e.target.id)) live();
+  const search = $('search');
+  search.addEventListener('focus', openList);
+  search.addEventListener('click', () => {
+    if ($('sugg').hidden) openList();
   });
-  $('field-search').addEventListener('input', filterFields);
-  form.addEventListener('change', (e) => {
-    if (local.has(e.target.id)) return;
-    if (e.target.name === 'mode') {
-      applyProfile(true);
-      showView('generator');
+  search.addEventListener('input', () => (state.tab === 'perfil' ? filterProfile() : openList()));
+  search.addEventListener('blur', closeList);
+  $('suggestions').addEventListener('scroll', updateMore);
+  search.addEventListener('keydown', (ev) => {
+    const last = matches.length - 1;
+    if (ev.key === 'ArrowDown') {
+      ev.preventDefault();
+      if ($('sugg').hidden) return openList();
+      if (!matches.length) return;
+      active = active < last ? active + 1 : 0;
+      syncActive(true);
+      updateMore();
+    } else if (ev.key === 'ArrowUp') {
+      ev.preventDefault();
+      if (!matches.length) return;
+      active = active > 0 ? active - 1 : last;
+      syncActive(true);
+      updateMore();
+    } else if (ev.key === 'Enter') {
+      ev.preventDefault();
+      if (!$('sugg').hidden) choose(active);
+    } else if (ev.key === 'Escape') closeList();
+  });
+  document.addEventListener('keydown', (ev) => {
+    const t = ev.target;
+    const typing = t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT');
+    if (ev.key === '/' && !typing && !ev.metaKey && !ev.ctrlKey) {
+      ev.preventDefault();
+      search.focus();
     }
-    if (e.target.id === 'country') applyCountry();
-    if (e.target.id === 'profile') applyProfile(true);
-    if (e.target.id === 'validity') updateValidityHelp();
-    if (e.target.id === 'format') setEnabled(Boolean(state.opts));
-    updateCounts();
-    live();
   });
-  $('seed-random').addEventListener('click', () => {
-    $('seed').value = 'qa-' + Math.random().toString(36).slice(2, 8);
+  TABS.forEach((n, i) => {
+    $('tab-' + n).addEventListener('click', () => setTab(n));
+    $('tab-' + n).addEventListener('keydown', (ev) => {
+      const to = { ArrowRight: TABS[(i + 1) % TABS.length], ArrowLeft: TABS[(i - 1 + TABS.length) % TABS.length], Home: TABS[0], End: TABS[TABS.length - 1] }[ev.key];
+      if (to) {
+        ev.preventDefault();
+        setTab(to, true);
+      }
+    });
+  });
+
+  $('q-copy').addEventListener('click', copyQuick);
+  $('q-value').addEventListener('click', copyQuick);
+  $('q-again').addEventListener('click', () => {
+    state.quickN++;
+    renderQuick();
+  });
+  $('q-add').addEventListener('click', toggleQuickInTable);
+  $('country-btn').addEventListener('click', openCountry);
+  $('cd-close').addEventListener('click', () => $('country-dialog').close());
+  for (const d of ['country-dialog', 'fields-dialog']) $(d).addEventListener('click', (ev) => {
+    if (ev.target === $(d)) $(d).close();
+  });
+
+  $('p-copy').addEventListener('click', () => copyText(JSON.stringify(state.record.row, null, 2), $('p-copy'), 'Registro copiado como JSON (' + Object.keys(state.record.row).length + ' datos).', $('p-status')));
+  $('p-download').addEventListener('click', exportRecord);
+  $('p-again').addEventListener('click', () => {
+    if (state.recordFromTable) state.recordFromTable = false;
+    else state.personN++;
+    renderPerson();
+  });
+  $('p-from-back').addEventListener('click', () => {
+    state.recordFromTable = false;
+    renderPerson();
+  });
+
+  $('preset-reset').addEventListener('click', () => {
+    setProfile(null, false);
+    defaultFields();
+    renderChips();
+    refresh();
+    syncAdd();
+  });
+  $('country').addEventListener('change', () => {
+    setCountry($('country').value);
+    afterCountryChange();
+  });
+  $('format').addEventListener('change', refresh);
+  for (const id of ['count', 'batches', 'table', 'edge', 'blank', 'age-min', 'age-max']) $(id).addEventListener('change', refresh);
+  $('edge-kind').addEventListener('change', refresh);
+  $('marker').addEventListener('change', refresh);
+  $('seed').addEventListener('change', () => {
+    refresh();
+    renderQuick();
+    renderPerson();
+    renderDocs();
+  });
+  for (const r of $('generator').elements.validity) r.addEventListener('change', () => {
+    $('validity-help').textContent = VALIDITY_HELP[validity()];
+    refresh();
+    renderQuick();
+    renderPerson();
+  });
+  const newSeed = () => {
+    $('seed').value = randomSeed();
+    state.quickN = 0;
+    state.personN = 0;
+    refresh();
+    renderQuick();
+    renderPerson();
+  };
+  $('seed-random').addEventListener('click', newSeed);
+  $('generate').addEventListener('click', newSeed);
+  $('generator').addEventListener('submit', (e) => {
+    e.preventDefault();
     refresh();
   });
-  $('select-all').addEventListener('click', () => applySelection(checkboxes().map((c) => c.value)));
-  $('select-none').addEventListener('click', () => applySelection([]));
-  $('select-default').addEventListener('click', () => applySelection(checkboxes().filter((c) => c.dataset.default === '1').map((c) => c.value)));
-  $('batch-select').addEventListener('change', (e) => goTo(Number(e.target.value)));
-  $('preview-rows').addEventListener('change', () => {
-    state.page = 0;
-    if (state.opts) renderPreview(getBatch(state.current));
+  $('batch-select').addEventListener('change', () => {
+    state.view = Number($('batch-select').value);
+    renderOutput();
   });
-  $('page-select').addEventListener('change', (e) => goToPage(Number(e.target.value)));
-  $('rec-prev').addEventListener('click', () => setRecord(state.record - 1));
-  $('rec-next').addEventListener('click', () => setRecord(state.record + 1));
-  $('rec-index').addEventListener('change', (e) => setRecord(Number(e.target.value) - 1));
-  $('rec-copy').addEventListener('click', copyRecord);
-  $('rec-download').addEventListener('click', downloadRecord);
-  $('copy').addEventListener('click', copyCurrent);
-  $('download-batch').addEventListener('click', downloadCurrent);
+  $('view-text').addEventListener('click', () => setMode('text'));
+  $('view-table').addEventListener('click', () => setMode('table'));
+  $('copy').addEventListener('click', copyAll);
+  $('download').addEventListener('click', downloadCurrent);
   $('download-all').addEventListener('click', downloadAll);
   $('download-config').addEventListener('click', downloadConfig);
-  $('copy-link').addEventListener('click', () => copyLink($('copy-link')));
-  $('copy-link-2').addEventListener('click', () => copyLink($('copy-link-2')));
-  $('more-btn').addEventListener('click', toggleMenu);
-  document.addEventListener('click', (e) => {
-    if (!e.target.closest('.more-wrap')) closeMenu();
-  });
-  document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && !$('more-menu').hidden) {
-      closeMenu();
-      $('more-btn').focus();
-      return;
-    }
-    // ← → recorren los registros en la ficha (fuera de los campos de texto)
-    const typing = e.target.closest('input, select, textarea');
-    if (!typing && $('tab-record').getAttribute('aria-selected') === 'true' && state.opts) {
-      if (e.key === 'ArrowLeft') setRecord(state.record - 1);
-      if (e.key === 'ArrowRight') setRecord(state.record + 1);
-    }
-  });
-  for (const el of document.querySelectorAll('[data-view]:is(button)')) {
-    el.addEventListener('click', () => showView(el.dataset.view, el.dataset.target));
-  }
-  $('theme-toggle').addEventListener('click', () => {
-    const next = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light';
-    applyTheme(next);
-    try {
-      localStorage.setItem(THEME_KEY, next);
-    } catch {
-      // sin almacenamiento: el cambio vale para esta visita
-    }
-  });
+  $('copy-link').addEventListener('click', () => copyText(location.href, $('copy-link'), 'Enlace copiado: reproduce esta configuración y estos mismos datos.'));
+
+  $('fd-close').addEventListener('click', () => $('fields-dialog').close());
+  $('fd-done').addEventListener('click', () => $('fields-dialog').close());
+  $('fd-search').addEventListener('input', filterPicker);
+  $('fd-all').addEventListener('click', () => pickerAll(true));
+  $('fd-none').addEventListener('click', () => pickerAll(false));
+
+  $('theme-btn').addEventListener('click', toggleTheme);
 }
 
-applyTheme(document.documentElement.dataset.theme === 'light' ? 'light' : 'dark');
-fillSelects();
-buildFieldGroups();
-buildPresets();
-applyCountry();
-applyProfile(false);
-readHash();
-updateCounts();
-bind();
-refresh();
+function setMode(mode) {
+  state.mode = mode;
+  $('view-text').setAttribute('aria-pressed', String(mode === 'text'));
+  $('view-table').setAttribute('aria-pressed', String(mode === 'table'));
+  if (state.plan) renderOutput();
+}
+
+// ---------- arranque ----------
+function init() {
+  $('country').replaceChildren(...countries.map((c) => el('option', { value: c.id, text: flagOf(c.id) + ' ' + c.name })));
+  $('format').replaceChildren(...exporters.map((e) => el('option', { value: e.id, text: e.label })));
+  buildPills();
+  state.country = detected.code;
+  defaultFields();
+  const fromHash = readHash();
+  setCountry(state.country, { keepFields: fromHash });
+  if (!state.selected.size) defaultFields();
+  $('validity-help').textContent = VALIDITY_HELP[validity()];
+  bind();
+  setTab('dato');
+  renderChips();
+  refresh();
+  renderQuick();
+  renderPerson();
+  renderDocs();
+}
+
+init();
