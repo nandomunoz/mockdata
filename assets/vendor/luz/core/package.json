@@ -1,0 +1,73 @@
+{
+  "name": "@luz-ds/core",
+  "version": "0.5.0",
+  "description": "LUZ Design System — CSS components and vanilla JS behaviors",
+  "license": "MIT",
+  "type": "module",
+  "main": "dist/luz.js",
+  "customElements": "dist/custom-elements.json",
+  "exports": {
+    ".": "./dist/luz.js",
+    "./css": "./dist/luz.css",
+    "./css/min": "./dist/luz.min.css",
+    "./base.css": "./dist/base.css",
+    "./print.css": "./dist/print.css",
+    "./conditional.css": "./dist/luz.conditional.css",
+    "./components/*": "./dist/components/*",
+    "./themes/*": "./dist/themes/*",
+    "./theme": "./dist/theme.js",
+    "./theme-mode": "./dist/theme-mode.js",
+    "./theme-boot": "./dist/theme-boot.js",
+    "./clipboard": "./dist/clipboard.js",
+    "./modal": "./dist/modal.js",
+    "./highlight": "./dist/highlight.js",
+    "./player": "./dist/player.js",
+    "./tabs": "./dist/tabs.js",
+    "./midi": "./dist/midi.js",
+    "./table-sort": "./dist/table-sort.js",
+    "./utils": "./dist/utils.js",
+    "./i18n": "./dist/i18n.js",
+    "./i18n/*": "./dist/i18n-*.js",
+    "./classes.json": "./dist/classes.json",
+    "./custom-elements.json": "./dist/custom-elements.json",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "LICENSE"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/nandomunoz/luz.git",
+    "directory": "packages/core"
+  },
+  "homepage": "https://github.com/nandomunoz/luz#readme",
+  "bugs": {
+    "url": "https://github.com/nandomunoz/luz/issues"
+  },
+  "keywords": [
+    "design-system",
+    "css",
+    "components",
+    "vanilla-js",
+    "itcss",
+    "accessibility",
+    "a11y"
+  ],
+  "sideEffects": [
+    "*.css",
+    "./dist/luz.js",
+    "./dist/luz.min.js",
+    "./dist/theme-mode.js",
+    "./dist/theme-mode.min.js"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "peerDependencies": {
+    "@luz-ds/tokens": "^0.1.0 || ^0.2.0 || ^0.3.0 || ^0.4.0 || ^0.5.0"
+  },
+  "devDependencies": {
+    "@luz-ds/tokens": "0.5.0"
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "country": "es",
+  "seed": "clientes-es",
+  "count": 1000,
+  "format": "csv",
+  "validity": "safe",
+  "fields": [
+    "persona.id",
+    "persona.nombre",
+    "persona.apellidos",
+    "persona.email",
+    "persona.telefono",
+    {
+      "id": "documentos.dni",
+      "as": "dni_valido",
+      "validity": "valid"
+    },
+    "documentos.dni",
+    "direccion.calle",
+    "direccion.codigo_postal",
+    "direccion.ciudad",
+    "direccion.region"
+  ]
+}

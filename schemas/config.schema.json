@@ -1,0 +1,408 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Configuración de MockData",
+  "description": "Entrada común de la web y del CLI (src/core/config.js la valida con las mismas reglas).",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "country": {
+      "type": "string",
+      "enum": [
+        "es",
+        "us",
+        "gb",
+        "mx",
+        "ar",
+        "co",
+        "cl",
+        "fr",
+        "de",
+        "br"
+      ],
+      "default": "es"
+    },
+    "preset": {
+      "type": "string",
+      "enum": [
+        "usuarios",
+        "clientes-b2b",
+        "pedidos",
+        "pagos"
+      ]
+    },
+    "fields": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/field"
+      }
+    },
+    "count": {
+      "type": "integer",
+      "minimum": 1,
+      "default": 25
+    },
+    "batches": {
+      "type": "integer",
+      "minimum": 1,
+      "default": 1
+    },
+    "seed": {
+      "type": "string",
+      "minLength": 1,
+      "default": "qa-demo"
+    },
+    "blankRate": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100,
+      "default": 0
+    },
+    "marker": {
+      "type": "boolean",
+      "default": true
+    },
+    "validity": {
+      "$ref": "#/$defs/validity"
+    },
+    "format": {
+      "type": "string",
+      "enum": [
+        "json",
+        "csv",
+        "ndjson",
+        "tsv",
+        "sql",
+        "xml",
+        "yaml",
+        "markdown",
+        "xlsx",
+        "parquet",
+        "js"
+      ],
+      "default": "json"
+    },
+    "table": {
+      "type": "string",
+      "pattern": "^[A-Za-z_][A-Za-z0-9_]*$",
+      "default": "datos_qa"
+    },
+    "edgeRate": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100,
+      "default": 0,
+      "description": "Porcentaje de valores sustituidos por casos límite; añade la columna edge_cases"
+    },
+    "edgeKind": {
+      "$ref": "#/$defs/edgeKind"
+    },
+    "age": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Edad cumplida en la fecha de referencia",
+      "properties": {
+        "min": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 120,
+          "default": 18
+        },
+        "max": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 120,
+          "default": 85
+        },
+        "distribution": {
+          "$ref": "#/$defs/distribution"
+        }
+      }
+    },
+    "profile": {
+      "type": "string",
+      "enum": [
+        "ecommerce-us",
+        "banca-es",
+        "pacientes-gb",
+        "empleados-mx",
+        "telecom-es"
+      ],
+      "description": "Perfil de una o varias tablas; las demás opciones lo sobrescriben y «count» fija la tabla raíz"
+    },
+    "tables": {
+      "type": "array",
+      "minItems": 1,
+      "description": "Varias tablas relacionadas; los padres van antes que los hijos",
+      "items": {
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string",
+            "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
+          },
+          "count": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Solo tablas raíz"
+          },
+          "parent": {
+            "type": "string",
+            "description": "Tabla padre"
+          },
+          "per": {
+            "type": "object",
+            "additionalProperties": false,
+            "description": "Registros hijos por cada padre",
+            "properties": {
+              "min": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "max": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "distribution": {
+                "$ref": "#/$defs/distribution"
+              }
+            }
+          },
+          "foreignKey": {
+            "type": "string",
+            "pattern": "^[A-Za-z_][A-Za-z0-9_]*$",
+            "description": "Columna con la clave del padre (por defecto <padre>_id)"
+          },
+          "references": {
+            "type": "string",
+            "description": "Columna del padre a la que apunta (por defecto id)"
+          },
+          "preset": {
+            "type": "string",
+            "enum": [
+              "usuarios",
+              "clientes-b2b",
+              "pedidos",
+              "pagos"
+            ]
+          },
+          "fields": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/field"
+            }
+          },
+          "aggregates": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "as",
+                "table",
+                "op"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "as": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
+                },
+                "table": {
+                  "type": "string"
+                },
+                "op": {
+                  "enum": [
+                    "count",
+                    "sum",
+                    "min",
+                    "max",
+                    "avg"
+                  ]
+                },
+                "of": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "anyOf": [
+    {
+      "required": [
+        "fields"
+      ]
+    },
+    {
+      "required": [
+        "preset"
+      ]
+    },
+    {
+      "required": [
+        "tables"
+      ]
+    },
+    {
+      "required": [
+        "profile"
+      ]
+    }
+  ],
+  "$defs": {
+    "validity": {
+      "type": "string",
+      "enum": [
+        "safe",
+        "valid",
+        "invalid"
+      ],
+      "default": "safe",
+      "description": "safe: forma correcta pero imposible; valid: pasa el control oficial; invalid: falla a propósito"
+    },
+    "edgeKind": {
+      "type": "string",
+      "enum": [
+        "both",
+        "boundary",
+        "negative"
+      ],
+      "default": "both",
+      "description": "boundary: extremos válidos; negative: valores a rechazar; both: los dos"
+    },
+    "distribution": {
+      "type": "string",
+      "enum": [
+        "uniform",
+        "normal",
+        "skewed"
+      ],
+      "default": "uniform"
+    },
+    "field": {
+      "oneOf": [
+        {
+          "type": "string",
+          "pattern": "^[a-z_]+\\.[a-z0-9_]+$",
+          "description": "Identificador «categoria.campo»"
+        },
+        {
+          "type": "object",
+          "required": [
+            "id"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "type": "string",
+              "pattern": "^[a-z_]+\\.[a-z0-9_]+$"
+            },
+            "as": {
+              "type": "string",
+              "pattern": "^[A-Za-z_][A-Za-z0-9_]*$",
+              "description": "Nombre de la columna"
+            },
+            "validity": {
+              "$ref": "#/$defs/validity"
+            },
+            "edgeRate": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 100
+            },
+            "edgeKind": {
+              "$ref": "#/$defs/edgeKind"
+            },
+            "range": {
+              "type": "object",
+              "additionalProperties": false,
+              "description": "Solo campos numéricos con rango (precio, importe, stock…)",
+              "properties": {
+                "min": {
+                  "type": "number"
+                },
+                "max": {
+                  "type": "number"
+                },
+                "distribution": {
+                  "$ref": "#/$defs/distribution"
+                }
+              }
+            },
+            "unique": {
+              "type": "boolean",
+              "description": "Sin repetidos dentro del lote (o de la tabla)"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "as",
+            "parent"
+          ],
+          "additionalProperties": false,
+          "description": "Copia una columna del registro padre",
+          "properties": {
+            "as": {
+              "type": "string",
+              "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
+            },
+            "parent": {
+              "type": "string"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "as",
+            "compute"
+          ],
+          "additionalProperties": false,
+          "description": "Calculado con otras columnas del registro",
+          "properties": {
+            "as": {
+              "type": "string",
+              "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
+            },
+            "compute": {
+              "type": "object",
+              "required": [
+                "op",
+                "of"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "op": {
+                  "enum": [
+                    "multiply",
+                    "sum",
+                    "subtract"
+                  ]
+                },
+                "of": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "minItems": 1
+                },
+                "decimals": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 10
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

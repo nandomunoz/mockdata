@@ -1,0 +1,78 @@
+/* Tema de MockData sobre los tokens de LUZ: herramienta técnica, sans, azul noche y acento índigo.
+   Oscuro por defecto; el botón de la cabecera cambia a claro (se guarda en localStorage). */
+@layer site {
+  :root,
+  [data-theme='dark'] {
+    color-scheme: dark;
+    --luz-font-heading: var(--luz-font-sans);
+    --luz-font-body: var(--luz-font-sans);
+    --luz-surface-page: #111827;
+    --luz-surface: #111827;
+    --luz-surface-hover: #1c2434;
+    --luz-surface-pressed: #253046;
+    --luz-surface-muted: #0d1320;
+    --luz-surface-strong: #1a2232;
+    --luz-text-primary: #e8ebf1;
+    --luz-text-secondary: #aab3c2;
+    --luz-text-muted: #8f99a9;
+    --luz-text-on-fill: #ffffff;
+    --luz-divider: #263042;
+    --luz-outline: #3a4558;
+    --luz-input-bg: #0f1522;
+    --luz-input-border: #3a4558;
+    --luz-brand-primary: #a5b4fc;
+    --luz-brand-hover: #c7d2fe;
+    --luz-brand-active: #e0e7ff;
+    --luz-brand-subtle: rgba(99, 102, 241, 0.16);
+    --luz-brand-fill: #4f46e5;
+    --luz-brand-fill-hover: #4338ca;
+    --luz-brand-fill-active: #3730a3;
+    --luz-focus-ring: #a5b4fc;
+    --app-header-bg: #0c1220;
+    --app-chip-bg: #1a2232;
+    --app-code-bg: #0d1320;
+    --app-sidebar-bg: #0e1420;
+    --app-main-bg: #0a0f19;
+    --app-sheet-bg: #111827;
+    --app-card-bg: #131b2a;
+    --app-success: #4ade80;
+    --app-danger: #f87171;
+    --app-warning: #fbbf24;
+  }
+
+  [data-theme='light'] {
+    color-scheme: light;
+    --luz-surface-page: #f5f7fa;
+    --luz-surface: #ffffff;
+    --luz-surface-hover: #eef1f6;
+    --luz-surface-pressed: #e2e7ef;
+    --luz-surface-muted: #f5f7fa;
+    --luz-surface-strong: #f0f3f7;
+    --luz-text-primary: #111827;
+    --luz-text-secondary: #4b5563;
+    --luz-text-muted: #5f6877;
+    --luz-text-on-fill: #ffffff;
+    --luz-divider: #e1e6ed;
+    --luz-outline: #a3abb8;
+    --luz-input-bg: #ffffff;
+    --luz-input-border: #8a93a3;
+    --luz-brand-primary: #4338ca;
+    --luz-brand-hover: #3730a3;
+    --luz-brand-active: #312e81;
+    --luz-brand-subtle: #eef0ff;
+    --luz-brand-fill: #4f46e5;
+    --luz-brand-fill-hover: #4338ca;
+    --luz-brand-fill-active: #3730a3;
+    --luz-focus-ring: #4338ca;
+    --app-header-bg: #ffffff;
+    --app-chip-bg: #ffffff;
+    --app-code-bg: #f8fafc;
+    --app-sidebar-bg: #ffffff;
+    --app-main-bg: #f1f3f9;
+    --app-sheet-bg: #ffffff;
+    --app-card-bg: #ffffff;
+    --app-success: #15803d;
+    --app-danger: #b91c1c;
+    --app-warning: #b45309;
+  }
+}
