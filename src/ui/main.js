@@ -1790,7 +1790,10 @@ function bind() {
   $('country-btn').addEventListener('click', openCountry);
   $('cd-close').addEventListener('click', () => $('country-dialog').close());
   // Aviso legal y privacidad: diálogos abiertos desde el pie
-  document.querySelectorAll('[data-open-dialog]').forEach((b) => b.addEventListener('click', () => $(b.dataset.openDialog).showModal()));
+  document.querySelectorAll('[data-open-dialog]').forEach((b) => b.addEventListener('click', () => {
+    b.closest('dialog')?.close(); // desde el aviso legal se pasa a la licencia sin apilar diálogos
+    $(b.dataset.openDialog).showModal();
+  }));
   document.querySelectorAll('dialog [data-close]').forEach((b) => b.addEventListener('click', () => b.closest('dialog').close()));
   $('forget-settings').addEventListener('click', () => {
     try {
@@ -1800,7 +1803,7 @@ function bind() {
     delete document.documentElement.dataset.theme;
     toast('Ajustes borrados de este navegador. El tema vuelve a seguir al sistema.');
   });
-  for (const d of ['country-dialog', 'fields-dialog', 'drawer', 'legal-dialog', 'privacy-dialog']) {
+  for (const d of ['country-dialog', 'fields-dialog', 'drawer', 'legal-dialog', 'privacy-dialog', 'license-dialog']) {
     $(d).addEventListener('click', (ev) => {
       if (ev.target === $(d)) $(d).close();
     });

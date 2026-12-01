@@ -198,4 +198,4 @@ Sigue el plan derivado de `deep-research-report.md`:
 
 ## Licencia
 
-[MIT](LICENSE). La fuente ET Book y los ficheros de LUZ en `assets/vendor/luz` tienen sus propias licencias MIT, junto a cada uno.
+[GNU AGPL-3.0](LICENSE). Úsalo gratis, también en proyectos comerciales; si distribuyes una versión modificada, o la ofreces como servicio web a otras personas, comparte su código fuente con la misma licencia. Los datos generados no quedan bajo la AGPL. La fuente ET Book y los ficheros de LUZ en `assets/vendor/luz` tienen licencia MIT, compatible, con sus avisos junto a cada uno.

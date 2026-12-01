@@ -12,8 +12,8 @@
   // Tema elegido por el usuario (si lo hay) antes de pintar; si no, se sigue al sistema.
   try { const t = localStorage.getItem('mockdata-theme'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; } catch (e) {}
 </script>
-<link rel="stylesheet" href="assets/css/site.css?v=0.9.1">
-<script type="module" src="src/ui/main.js?v=0.9.3"></script>
+<link rel="stylesheet" href="assets/css/site.css?v=0.10.0">
+<script type="module" src="src/ui/main.js?v=0.10.0"></script>
 </head>
 <body>
 <a class="skip" href="#search">Saltar al generador</a>
@@ -332,8 +332,9 @@
     <a href="schemas/config.schema.json">Esquema de configuración</a>
     <button type="button" class="foot-link" data-open-dialog="legal-dialog" aria-haspopup="dialog">Aviso legal</button>
     <button type="button" class="foot-link" data-open-dialog="privacy-dialog" aria-haspopup="dialog">Privacidad y cookies</button>
+    <button type="button" class="foot-link" data-open-dialog="license-dialog" aria-haspopup="dialog">Licencia</button>
   </nav>
-  <p class="copyright">© 2026 <a href="https://nandomunoz.com">Nando Muñoz</a> · Hecho con <a href="https://luzds.com">LUZ</a></p>
+  <p class="copyright">© 2026 <a href="https://nandomunoz.com">Nando Muñoz</a> · Software libre, <button type="button" class="foot-link" data-open-dialog="license-dialog" aria-haspopup="dialog">AGPL-3.0</button> · Hecho con <a href="https://luzds.com">LUZ</a></p>
 </footer>
 
 <dialog class="modal legal" id="legal-dialog" aria-labelledby="legal-title">
@@ -352,7 +353,39 @@
       <h3>Sin garantía</h3>
       <p>La herramienta se ofrece tal cual, sin garantía de ningún tipo. Quien la usa es responsable de cómo emplea los datos generados.</p>
       <h3>Licencia</h3>
-      <p>El código es software libre con licencia MIT. La fuente ET Book y los componentes de LUZ se distribuyen con sus propias licencias MIT, incluidas junto a sus ficheros.</p>
+      <p>El código es software libre con licencia AGPL-3.0: puedes usarlo gratis y modificarlo, y si compartes o publicas una versión modificada debes compartir su código con la misma licencia. Lo explica, en claro, <button type="button" class="foot-link" data-open-dialog="license-dialog" aria-haspopup="dialog">la página de la licencia</button>.</p>
+    </div>
+  </div>
+</dialog>
+
+<dialog class="modal legal" id="license-dialog" aria-labelledby="license-title">
+  <div class="modal-box">
+    <div class="modal-head">
+      <h2 id="license-title">Licencia</h2>
+      <button type="button" class="x" data-close aria-label="Cerrar"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    </div>
+    <div class="legal-body">
+      <p>MockData es software libre bajo la <strong>GNU Affero General Public License v3.0</strong> (AGPL-3.0). En corto: úsalo gratis para lo que quieras, y si lo cambias y lo compartes, comparte también tus cambios con la misma licencia.</p>
+      <h3>Puedes, sin pedir permiso</h3>
+      <ul>
+        <li>Usar la web y la terminal gratis, también en tu empresa y en proyectos comerciales.</li>
+        <li>Meter el CLI en tu CI o en tus scripts de pruebas.</li>
+        <li>Usar como quieras los datos que generas: son datos ficticios y no quedan bajo la AGPL.</li>
+        <li>Leer el código, estudiarlo y modificarlo para tu uso.</li>
+      </ul>
+      <h3>Si compartes el código o una versión modificada</h3>
+      <ul>
+        <li>Tiene que seguir siendo AGPL-3.0, con su código fuente completo y los avisos de copyright y licencia.</li>
+        <li>Indica qué has cambiado y cuándo.</li>
+        <li>No puedes cerrarlo ni añadir condiciones que quiten estas libertades a quien lo reciba.</li>
+      </ul>
+      <h3>Si lo ofreces como servicio web (lo propio de la AGPL)</h3>
+      <p>Si modificas MockData y otras personas lo usan a través de la red, por ejemplo en tu propia web o en una herramienta interna abierta a clientes, debes ofrecerles el código fuente de tu versión. Si lo usas sin modificarlo, no tienes que hacer nada.</p>
+      <h3>Sin garantía</h3>
+      <p>Se ofrece tal cual, sin garantía de ningún tipo; el texto de la licencia lo detalla.</p>
+      <h3>Código fuente y terceros</h3>
+      <p>El código fuente completo es el que sirve esta misma página: HTML, CSS y JavaScript sin compilar ni minificar. La fuente ET Book y los ficheros de LUZ tienen licencia MIT, compatible con la AGPL; sus avisos van junto a ellos.</p>
+      <p>Esto es un resumen para orientarte; lo que vale es el <a href="LICENSE">texto completo de la licencia</a> (en inglés). Más información en <a href="https://www.gnu.org/licenses/agpl-3.0.html">gnu.org</a>.</p>
     </div>
   </div>
 </dialog>
