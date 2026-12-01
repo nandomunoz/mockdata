@@ -1,53 +1,87 @@
+<div align="center">
+
 # MockData
 
-Generador de datos **sintéticos** para pruebas de QA. Eliges país y campos, decides si documentos, cuentas y teléfonos deben ser imposibles, válidos o inválidos, mezclas casos límite y exportas a JSON, CSV, NDJSON, TSV, SQL, XML, YAML, Markdown, Excel (XLSX), Parquet, HTML, CSV para Excel en español (punto y coma), SQL con CREATE TABLE, ejemplos OpenAPI 3.1, datasets DBUnit (JUnit) o fixtures de JavaScript, TypeScript, Python, PHP y Ruby: 20 formatos.
-También genera **varias tablas relacionadas** (claves foráneas, cardinalidad, totales calculados) y trae perfiles listos para banca, e-commerce, salud, empleo y telecomunicaciones.
-Hay una web estática y un CLI que comparten el mismo núcleo: con la misma configuración y semilla, los dos dan los mismos bytes.
+**Datos ficticios para pruebas de QA: documentos de 14 países, perfiles y tablas relacionadas en 20 formatos, y con la misma semilla la web y la terminal dan los mismos bytes.**
 
-No hay build ni dependencias. La web es HTML, CSS y módulos ES planos, con la fuente ET Book servida desde el propio sitio (`assets/fonts/`): la página no hace ninguna petición a terceros.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/readme/cover-dark.png">
+  <source media="(prefers-color-scheme: light)" srcset="docs/readme/cover-light.png">
+  <img alt="La web de MockData con el DNI ficticio 31644412Y de España, el buscador con el campo DNI elegido y los campos frecuentes debajo" src="docs/readme/cover-light.png" width="900">
+</picture>
+
+[Qué es](#qué-es) · [Uso](#uso) · [Instalación](#instalación) · [Configuración](#configuración) · [Tablas relacionadas](#tablas-relacionadas) · [Casos límite](#casos-límite) · [Validez](#validez-de-documentos-y-teléfonos) · [Créditos](#créditos) · [Licencia](#licencia)
+
+[Web](https://nandomunoz.com/mockdata/) · [Esquema de configuración](schemas/config.schema.json) · [Issues](https://github.com/nandomunoz/mockdata/issues)
+
+[![Pages](https://github.com/nandomunoz/mockdata/actions/workflows/pages.yml/badge.svg)](https://github.com/nandomunoz/mockdata/actions/workflows/pages.yml)
+[![Licencia](https://img.shields.io/github/license/nandomunoz/mockdata)](LICENSE)
+[![Issues](https://img.shields.io/github/issues/nandomunoz/mockdata)](https://github.com/nandomunoz/mockdata/issues)
+[![Último commit](https://img.shields.io/github/last-commit/nandomunoz/mockdata)](https://github.com/nandomunoz/mockdata/commits)
+[![Stars](https://img.shields.io/github/stars/nandomunoz/mockdata)](https://github.com/nandomunoz/mockdata/stargazers)
+
+</div>
+
+## Qué es
+
+Un generador de datos sintéticos para quien prueba software: eliges país y campos, decides si documentos, cuentas y teléfonos deben ser imposibles, válidos o inválidos, mezclas casos límite y exportas. Hay 96 campos en 11 categorías, 3 países con todos los campos (España, Estados Unidos y Reino Unido) y 11 en nivel básico, entre ellos Arabia Saudí, Emiratos Árabes Unidos, Egipto y Marruecos, con nombres, ciudades y calles en árabe.
+
+Salió de un informe de investigación sobre qué datos necesitan los equipos de QA (`deep-research-report.md`). La web y el CLI comparten el núcleo, y con la misma configuración y semilla dan los mismos bytes. No hay dependencias ni paso de compilación, y la página no hace peticiones a terceros.
+
+El modo por defecto es `safe` a propósito: los documentos tienen el formato correcto pero no pueden pertenecer a nadie.
 
 ## Uso
 
-### Web
+La web no necesita instalación: [nandomunoz.com/mockdata](https://nandomunoz.com/mockdata/).
 
-Abre `index.html` desde un servidor estático (los módulos ES no cargan con `file://`):
+- Dato: escribe en el buscador (Ctrl+K, ⌘K en Mac) con el nombre que uses en tu país, `dni`, `cedula`, `ssn` o `curp`, y sale el documento de identidad del país elegido. Tocar un campo frecuente copia su valor.
+- Perfil: una persona completa con todos los campos del país, que se copia dato a dato o entera, en cualquiera de los 20 formatos.
+- Tabla de datos: plantillas, perfiles relacionales o campos sueltos, con formato, lotes, semilla, validez de los documentos, casos límite, celdas vacías y distribución de edades. El engranaje de la cabecera lleva a sus ajustes y el botón «Guía paso a paso» recorre la tabla.
+- Español, inglés y árabe (de derecha a izquierda), tema claro, oscuro y de alto contraste.
 
-```sh
-npm run serve        # python3 -m http.server 8080
+La semilla por defecto es única en cada primera visita (país, fecha, hora y una parte aleatoria, por ejemplo `es-20261201-070652-k3f9x2`), para que dos personas no reciban los mismos datos. «Copiar enlace» y «Config CLI» reproducen una configuración en otro navegador o en la terminal.
+
+En la terminal, con Node 20 o superior:
+
+```bash
+node bin/mockdata.js -c es -f persona.nombre,persona.email,documentos.dni,persona.telefono -n 3 -s demo -F csv
 ```
 
-Arriba hay dos pestañas, Dato y Perfil, unidas al buscador (el país sale del navegador y se cambia en el botón de la derecha); debajo, la sección «Tabla de datos». El buscador entiende sinónimos de otros países e idiomas: `dni`, `cedula`, `ssn` o `curp` encuentran el documento de identidad del país elegido, `celular` el teléfono, `zip` el código postal.
+```text
+nombre,email,dni,telefono,synthetic
+Marta,marta.castillo13@example.org,77709318G,+34 052 578 365,true
+Carmen,carmen.munoz68@example.org,24705150V,+34 052 158 708,true
+Claudia,claudia.hernandez23@example.org,80546184E,+34 052 139 294,true
+```
 
-- **Dato**: busca un campo (Ctrl+K o ⌘K) o toca uno de los «Campos frecuentes» (documento del país, nombre, email, teléfono, profesión, IBAN…), que copia su valor al portapapeles; el campo elegido aparece como pastilla en el buscador y su X lo quita.
-- **Perfil**: una persona con todos los campos del país, agrupados por categoría y con un índice para saltar entre ellas; cada dato se copia con un clic, y cada grupo o el registro entero se copia o descarga en cualquiera de los 20 formatos. El buscador filtra el perfil.
-- **Tabla de datos** (sección propia; el engranaje de la cabecera lleva a sus ajustes): plantillas, perfiles relacionales o campos sueltos (agrupados por categoría); formato, lotes, semilla, validez de los documentos, casos límite, celdas vacías y distribución de edades. Vista de texto con colores y números de línea, o de tabla ordenable y paginada. Al pulsar una fila se abre su ficha en un panel lateral, con ‹ › (o ← →) para recorrerlas y, en los perfiles relacionales, el registro padre y los hijos enlazados.
-- **Exportar**: cada fila, grupo, registro, lote o tabla tiene un menú con «copiar» y «descargar» en los 20 formatos; «Descargar todo» genera todos los lotes o tablas en segundo plano, también en cualquier formato. Un resumen indica registros, lotes, columnas, tamaño, validez y casos límite.
-- **Config CLI** guarda la configuración para `node bin/mockdata.js --config`, y «Copiar enlace» crea un enlace (`#…`) que da los mismos datos en otro navegador. La URL de la página no cambia mientras trabajas: tus últimos ajustes se guardan en el navegador (`localStorage`) y se recuperan al volver.
+Más ejemplos:
 
-- **Idiomas**: español, inglés y árabe (de derecha a izquierda), con el selector de la cabecera o `?lang=en` / `?lang=ar` en la URL; si no, el del navegador. Los textos están en `src/ui/i18n/` (la clave es el texto en español).
-- **Tema**: sigue al sistema (también `prefers-contrast: more`); el botón de la cabecera pasa por claro, oscuro y alto contraste.
-- **Guía paso a paso** de la tabla de datos (driver.js, copia local en `assets/vendor/driver.js`): botón «Guía paso a paso» junto al título, y se abre sola la primera vez que se pulsa el engranaje. Se puede saltar.
-- **Semilla por defecto**: única en cada primera visita (país, fecha, hora y una parte aleatoria, p. ej. `es-20261201-070652-k3f9x2`), para que dos personas no obtengan los mismos datos; luego se guarda en el navegador.
-- **Animaciones** discretas (aparición de secciones, valor nuevo) solo con `prefers-reduced-motion: no-preference`.
-
-### CLI (Node 20 o superior)
-
-```sh
+```bash
 node bin/mockdata.js -c es -p usuarios -n 1000 -s demo -F csv > usuarios.csv
 node bin/mockdata.js -c gb -f persona.nombre_completo,documentos.nino --validity valid -F json
 node bin/mockdata.js --config examples/clientes-es.json -o clientes.csv
 node bin/mockdata.js -c us -p pagos -n 500 --edge 10 --edge-kind negative -F xlsx -o pagos.xlsx
-node bin/mockdata.js -c gb -f persona.nombre,persona.edad --age 65-90 -F js -o pacientes.mjs
-node bin/mockdata.js -P ecommerce-us -n 1000 -F sql -o tienda.sql      # 3 tablas relacionadas
-node bin/mockdata.js --config examples/tienda.json -F xlsx -o tienda.xlsx   # una hoja por tabla
+node bin/mockdata.js -P ecommerce-us -n 1000 -F sql -o tienda.sql         # 3 tablas relacionadas
+node bin/mockdata.js --config examples/tienda.json -F xlsx -o tienda.xlsx # una hoja por tabla
 node bin/mockdata.js -p usuarios -n 1000000 -F parquet -o usuarios.parquet
-node bin/mockdata.js list profiles
 node bin/mockdata.js list fields --country us
 ```
 
-La salida va por trozos (streaming): 1 000 000 de filas en CSV tardan unos 10 s con memoria constante. `npm link` lo instala como `mockdata`. Ante una configuración incorrecta sale con código 2 y lista todos los errores.
+La salida va por trozos. Un millón de filas del preajuste `usuarios` en CSV tardó 16 s con Node 22 en la máquina de desarrollo. Ante una configuración incorrecta el CLI sale con código 2 y lista todos los errores. Dudas o fallos: [Issues](https://github.com/nandomunoz/mockdata/issues).
 
-### Configuración
+## Instalación
+
+No hay dependencias que instalar. Hace falta Node 20 o superior para el CLI y los tests, y cualquier servidor estático para la web, porque los módulos ES no cargan con `file://`.
+
+```bash
+git clone https://github.com/nandomunoz/mockdata.git
+cd mockdata
+npm run serve   # web en http://localhost:8080 (python3 -m http.server 8080)
+npm link        # opcional: instala el CLI como `mockdata`
+npm test        # 65 tests
+```
+
+## Configuración
 
 La web y el CLI usan la misma configuración, descrita en [`schemas/config.schema.json`](schemas/config.schema.json):
 
@@ -58,7 +92,7 @@ La web y el CLI usan la misma configuración, descrita en [`schemas/config.schem
 }
 ```
 
-Un campo es `"categoria.campo"` o un objeto con estas opciones propias:
+Un campo es `"categoria.campo"` o un objeto con opciones propias:
 
 | Opción | Para qué |
 |---|---|
@@ -67,9 +101,9 @@ Un campo es `"categoria.campo"` o un objeto con estas opciones propias:
 | `edgeRate`, `edgeKind` | casos límite solo en ese campo |
 | `range` | `{ "min", "max", "distribution" }` en campos numéricos (precio, importe, stock, cantidad, empleados, fundación); `distribution` es `uniform`, `normal` o `skewed` |
 
-Opciones generales nuevas: `edgeRate` y `edgeKind` para todos los campos, y `age` (`{ "min": 18, "max": 85, "distribution": "uniform" }`).
+A nivel general también valen `edgeRate`, `edgeKind` y `age` (`{ "min": 18, "max": 85, "distribution": "uniform" }`).
 
-## Varias tablas relacionadas
+## Tablas relacionadas
 
 Con `tables` en lugar de `fields`, cada tabla hija genera entre `per.min` y `per.max` registros por cada registro de su padre, con la clave foránea del padre:
 
@@ -88,39 +122,53 @@ Con `tables` en lugar de `fields`, cada tabla hija genera entre `per.min` y `per
 }
 ```
 
+<details>
+<summary>Piezas de una tabla y cómo se exportan</summary>
+
 | Pieza | Qué hace |
 |---|---|
 | `parent`, `per`, `foreignKey`, `references` | relación padre-hijo y cardinalidad; la clave foránea apunta a `references` del padre (por defecto `id`) |
-| `{ "as", "parent": "col" }` | copia una columna del registro padre (p. ej. el email del cliente en el pedido) |
+| `{ "as", "parent": "col" }` | copia una columna del registro padre (por ejemplo el email del cliente en el pedido) |
 | `{ "as", "compute": { "op", "of", "decimals" } }` | calculado en el registro: `multiply`, `sum`, `subtract` |
 | `aggregates` | en el padre, sobre sus hijos: `count`, `sum`, `min`, `max`, `avg` |
 | `"unique": true` | sin repetidos en la tabla (o en el lote, sin `tables`); si choca, se rehace el registro entero para que sus campos sigan casando |
 
-Las tablas se exportan juntas: JSON/YAML/JS como objeto por tabla, SQL con los padres antes que los hijos, XLSX con una hoja por tabla, NDJSON con `_table` en cada línea, y CSV/TSV/Parquet como ZIP con un fichero por tabla.
+Las tablas se exportan juntas: JSON, YAML y JS como un objeto por tabla, SQL con los padres antes que los hijos, XLSX con una hoja por tabla, NDJSON con `_table` en cada línea, y CSV, TSV y Parquet como un ZIP con un fichero por tabla.
 
-### Perfiles
+</details>
+
+Perfiles listos, con `-P` en el CLI o en «Perfiles relacionales» en la web (`count` o `-n` fija la tabla principal):
 
 | Perfil | Tablas |
 |---|---|
 | `ecommerce-us` | clientes → pedidos (0-5) → líneas (1-4); importe = precio × cantidad, total = suma de líneas |
-| `banca-es` | clientes (DNI, IBAN, BIC únicos) → movimientos (0-15) |
+| `banca-es` | clientes (DNI, IBAN y BIC únicos) → movimientos (0-15) |
 | `pacientes-gb` | pacientes (NHS number de pruebas, altura, peso e IMC coherentes) → consultas (0-6, CIE-10) |
 | `empleados-mx` | empleados (ingreso posterior a los 18 años) |
 | `telecom-es` | clientes → líneas (1-3; MSISDN, IMEI de pruebas, ICCID) |
 
-En la web se eligen en «Perfiles relacionales»; en el CLI, con `-P`. `count` (`-n`) fija el tamaño de la tabla principal.
-
 ## Casos límite
 
-Con `edgeRate` > 0, ese porcentaje de valores se sustituye por casos del catálogo de [`src/edge/index.js`](src/edge/index.js), según el tipo del campo (texto, email, teléfono, número, fecha, fecha y hora, UUID):
+Con `edgeRate` mayor que 0, ese porcentaje de valores se sustituye por casos del catálogo de [`src/edge/index.js`](src/edge/index.js), según el tipo del campo (texto, email, teléfono, número, fecha, fecha y hora, UUID):
 
-- `boundary`: extremos válidos (cadena vacía, 256 caracteres, Unicode y emojis, 29 de febrero, 2038-01-19, enteros de 32 bits…).
-- `negative`: valores a rechazar (inyección SQL, XSS, inyección de fórmulas, fechas imposibles, emails mal formados, tipos equivocados, `null`…).
+- `boundary`: extremos válidos (cadena vacía, 256 caracteres, Unicode y emojis, 29 de febrero, 2038-01-19, enteros de 32 bits).
+- `negative`: valores que hay que rechazar (inyección SQL, XSS, inyección de fórmulas, fechas imposibles, emails mal formados, tipos equivocados, `null`).
 - `both`: los dos.
 
 La columna `edge_cases` lista en cada registro los campos alterados, para saber qué resultado esperar.
 
 ## Validez de documentos y teléfonos
+
+`safe` conserva el formato pero falla el control, así que ningún valor puede pertenecer a nadie. `valid` sirve para pruebas de aceptación: que un número pase el control no lo asocia a nadie, pero puede coincidir con uno emitido, así que solo para entornos que no llamen, envíen mensajes ni cobren. `invalid` falla a propósito, para pruebas negativas. Mismo DNI de España con la semilla `demo`, en los tres modos:
+
+```text
+safe     77709318G   la letra correcta sería T
+valid    06383457Z   letra correcta
+invalid  5318966X    siete dígitos
+```
+
+<details>
+<summary>Qué cambia en cada modo, campo por campo</summary>
 
 | Modo | DNI / NIE | SSN | NINO | Teléfono |
 |---|---|---|---|---|
@@ -136,74 +184,86 @@ La columna `edge_cases` lista en cada registro los campos alterados, para saber 
 
 Las tarjetas nunca se generan al azar con prefijos reales, tampoco en `valid`: PCI DSS prohíbe usar PAN reales en pruebas, así que se usan los números que publican Visa, Mastercard, Stripe y otras pasarelas.
 
-`safe` conserva el formato pero falla el control, así que ningún valor puede pertenecer a nadie.
-`valid` sirve para pruebas de aceptación: que un número pase el control no lo asocia a nadie, pero podría coincidir con uno emitido. Úsalo solo en entornos de prueba.
-El modo de validez se aplica a España, Estados Unidos y Reino Unido (nivel completo). Los demás países (nivel básico) siempre usan `safe`: México, Argentina, Colombia, Chile, Francia, Alemania, Brasil y, con nombres, ciudades y calles en árabe, Arabia Saudí (`sa`), Emiratos Árabes Unidos (`ae`), Egipto (`eg`) y Marruecos (`ma`). Sus emails y usuarios usan la transliteración latina de los nombres.
+</details>
+
+El modo se aplica a España, Estados Unidos y Reino Unido. Los 11 países de nivel básico (México, Argentina, Colombia, Chile, Francia, Alemania, Brasil, Arabia Saudí `sa`, Emiratos Árabes Unidos `ae`, Egipto `eg` y Marruecos `ma`) siempre usan `safe`. En los cuatro países árabes los emails y usuarios llevan la transliteración latina del nombre.
 
 ## Garantía sintética
 
-- Todo se genera con listas internas y un PRNG con semilla. No hay base de datos de personas ni peticiones de red.
-- Emails en `example.com`/`.org`/`.net` y webs en `.example` (RFC 2606).
-- Códigos postales reales y coherentes con la ciudad (un código postal no identifica a nadie); la calle y el número son inventados. En `invalid` llevan prefijos inexistentes.
+- Todo sale de listas internas y de un PRNG con semilla. No hay base de datos de personas ni peticiones de red.
+- Emails en `example.com`, `.org` y `.net`, y webs en `.example` (RFC 2606).
+- Los códigos postales son reales y coherentes con la ciudad, porque un código postal no identifica a nadie; la calle y el número son inventados. En `invalid` llevan prefijos inexistentes.
 - IP en rangos de documentación (RFC 5737, RFC 3849) y MAC administradas localmente.
 - Los nombres son combinaciones al azar de nombres y apellidos comunes.
-- La fecha de referencia es fija (2026-01-01).
+- La fecha de referencia es fija: 2026-01-01.
 
 Sintético no equivale a anónimo a efectos legales cuando los datos se derivan de datos reales; aquí no se usa ninguno. Esto no es asesoría legal.
 
+## Qué no hace
+
+No anonimiza datos reales y no consulta registros oficiales: un número «válido» solo pasa el algoritmo de control. Los países de nivel básico no tienen modo válido ni inválido. No hay API ni servicio: se genera en el navegador o en el CLI.
+
+---
+
+Para quien trabaja en el repositorio:
+
 ## Arquitectura
 
-```
-index.html, assets/css/       interfaz (diseño de la landing de MockData)
+```text
+index.html, assets/css/       interfaz
 assets/fonts/                 ET Book (MIT)
+assets/vendor/                driver.js (guía) y LUZ, con sus licencias
 src/ui/main.js                dato, perfil, tabla, copiar y descargar
+src/ui/i18n.js, i18n/         idiomas: la clave es el texto en español
+src/ui/tour.js, motion.js     guía paso a paso y animaciones
 src/ui/worker.js              descarga completa en segundo plano (mismos bytes que el CLI)
 src/core/config.js            valida la configuración y crea el plan (web y CLI)
 src/core/checksums.js         DNI, NIE, SSN, NINO, NHS, CIF, EIN, VAT GB, IBAN, CCC, ABA, Luhn
 src/core/engine.js            lotes, tablas relacionadas, unicidad, calculados y agregados
+src/core/seed.js              semilla única por defecto
 src/core/zip.js               ZIP sin compresión (para XLSX y ZIP de tablas)
 src/edge/                     catálogo de casos límite por tipo
 src/core/prng.js, dates.js, text.js
 src/locales/                  un módulo por país; es, us y gb completos, el resto básico
 src/domains/                  un módulo por categoría (persona, dirección, documentos, empresa, empleo, finanzas, comercio, salud, telecom, fechas, internet)
-src/profiles/presets.js       preajustes de campos (una tabla)
-src/profiles/profiles.js      perfiles de una o varias tablas
+src/profiles/                 preajustes de una tabla y perfiles de varias
 src/exporters/                un módulo por formato
 schemas/config.schema.json    contrato de la configuración
 bin/mockdata.js               CLI
 test/                         node --test
 ```
 
-Para añadir un país, un dominio o un formato, crea el archivo y añade una línea en el `index.js` de su carpeta.
+Para añadir un país, un dominio o un formato, crea el archivo y añade una línea en el `index.js` de su carpeta. Un idioma nuevo es un diccionario en `src/ui/i18n/`; el test `test/i18n.test.js` falla si una cadena del código no está traducida.
 
-## Tests
+Los 65 tests cubren los algoritmos de control (valores de referencia y miles de generaciones por modo), las tarjetas de prueba, el determinismo, los exportadores (el XLSX se descomprime y se comprueba su CRC), los casos límite, los rangos y la aceptación: 1000 usuarios de España sin errores de formato, 10 000 registros en menos de 1 s y el CLI con los mismos bytes que el núcleo.
 
-```sh
-npm test
-```
+### Publicación
 
-Cubren los algoritmos de control (valores de referencia y miles de generaciones por modo), las tarjetas de prueba, el determinismo, los exportadores (el XLSX se descomprime y se comprueba su CRC), los casos límite, los rangos y la aceptación:
-1000 usuarios ES sin errores de formato, 10 000 registros en menos de 1 s, y el CLI con los mismos bytes que el núcleo.
+Cada push a `main` pasa los tests y publica en GitHub Pages ([`.github/workflows/pages.yml`](.github/workflows/pages.yml)) solo lo que la página necesita: `index.html`, `assets`, `src`, `schemas`, `LICENSE`, `robots.txt` y `sitemap.xml`. Los rastreadores leen el `robots.txt` de la raíz del dominio, que ya declara «búsqueda sí, entrenamiento no» para todo el sitio; el de este repositorio solo vale con un dominio propio.
 
-## Hoja de ruta
+### Pendiente
 
-Sigue el plan derivado de `deep-research-report.md`:
+- Fase 4 del plan: manifiesto de cada generación, informe de calidad, ejemplo de GitHub Action y ejemplos para OpenAPI.
+- Comprobar con las fuentes oficiales los rangos de ejemplo (ZIP por ciudad, Ofcom para ficción, prefijos de EIN y ABA).
+- Abrir el Parquet con un lector de referencia (pyarrow, DuckDB, Spark): los tests usan un decodificador propio, que solo prueba coherencia interna.
+- Confirmar con NHS Digital que el rango 999 está reservado para pruebas, y el uso del TAC `00` (IMEI) y del BIC con localidad `x0`.
+- Probar el XLSX en Microsoft Excel (se ha comprobado con LibreOffice); Excel admite como mucho 1 048 576 filas por hoja.
+- Las traducciones al inglés y al árabe las hizo una IA y ninguna persona nativa las ha revisado. Los valores generados (profesiones, productos, estados de pedido) siguen en español en todos los países.
+- Revisión con lector de pantalla: la interfaz solo se ha comprobado con axe y a mano.
 
-- **Fase 4:** manifiesto de cada generación, informe de calidad, ejemplo de GitHub Action, ejemplos para OpenAPI.
+## Créditos
 
-## Pendiente
+Nando Muñoz ([nandomunoz.com](https://nandomunoz.com)). Los commits están firmados como NandoVejer.
 
-- Comprobar con las fuentes oficiales los rangos de ejemplo (rangos de ZIP por ciudad, rangos de Ofcom para ficción, prefijos de EIN y ABA).
-- Abrir el Parquet con un lector de referencia (pyarrow, DuckDB, Spark): los tests lo comprueban con un decodificador propio, que solo prueba coherencia interna.
-- Confirmar con NHS Digital que el rango 999 está reservado para pruebas, y el uso de TAC `00` (IMEI) y BIC con localidad `x0` como identificadores de prueba.
-- Probar el XLSX en Microsoft Excel (se ha comprobado con LibreOffice). Excel admite como mucho 1 048 576 filas por hoja.
-- Interfaz en inglés y revisión WCAG 2.2 AA con lector de pantalla.
-- No incluye aviso legal ni política de privacidad.
+Material de terceros, todo con licencia MIT y su aviso junto a los ficheros:
 
-## Publicación
-
-La web se publica en GitHub Pages, en https://nandomunoz.com/mockdata/, con el flujo `.github/workflows/pages.yml`: en cada push a `main` pasa los tests y sube solo lo que la página necesita (`index.html`, `assets`, `src`, `schemas`, `LICENSE`, `robots.txt`, `sitemap.xml`). Los rastreadores leen el `robots.txt` de la raíz del dominio, que ya declara «búsqueda sí, entrenamiento no» para todo el sitio (`Content-Signal: search=yes, ai-input=yes, ai-train=no`); el de este repo solo vale con un dominio propio.
+- La fuente ET Book, de Edward Tufte y colaboradores: [`assets/fonts/LICENSE-ETBook.txt`](assets/fonts/LICENSE-ETBook.txt).
+- driver.js, de Kamran Ahmed, para la guía paso a paso: [`assets/vendor/driver.js/LICENSE`](assets/vendor/driver.js/LICENSE).
+- LUZ, de Fernando Muñoz y colaboradores de LUZ: [`assets/vendor/luz/catalog/LICENSE`](assets/vendor/luz/catalog/LICENSE).
+- Los números de tarjeta de prueba los publican Visa, Mastercard, Stripe y otras pasarelas.
 
 ## Licencia
 
-[GNU AGPL-3.0](LICENSE). Úsalo gratis, también en proyectos comerciales; si distribuyes una versión modificada, o la ofreces como servicio web a otras personas, comparte su código fuente con la misma licencia. Los datos generados no quedan bajo la AGPL. La fuente ET Book, los ficheros de LUZ en `assets/vendor/luz` y driver.js en `assets/vendor/driver.js` tienen licencia MIT, compatible, con sus avisos junto a cada uno.
+[GNU AGPL-3.0](LICENSE). Úsalo gratis, también en proyectos comerciales; si distribuyes una versión modificada, o la ofreces como servicio web a otras personas, comparte su código fuente con la misma licencia. Los datos generados no quedan bajo la AGPL. La fuente ET Book, driver.js y LUZ son MIT, compatibles, con su licencia en la carpeta de cada uno.
+
+Este README lo redactó un asistente de IA (luz-readme).
