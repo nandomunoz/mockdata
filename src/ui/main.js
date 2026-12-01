@@ -11,8 +11,11 @@ import { uniqueSeed } from '../core/seed.js';
 import { aliasText } from './aliases.js';
 import { t, countryName, applyLang, detectLang, currentLang, LANG_KEY } from './i18n.js';
 import { initReveal, flash } from './motion.js';
+import { highlight } from './highlight.js';
+import '../../assets/vendor/luz/core/dist/luz.min.js'; // LUZ: <luz-theme-mode> y command/commandfor de los diálogos
 import { startTour, tourSeen } from './tour.js';
 import './components/md-record.js'; // <md-record>: define el elemento antes de que el código busque sus data-r
+import './components/md-field-search.js'; // <md-field-search>: idem con los id del buscador
 
 const $ = (id) => document.getElementById(id);
 const MAX_BATCH = 10000;
@@ -22,7 +25,6 @@ const OUTPUT_LIMIT = 200000; // caracteres que se pintan en la vista de texto
 const PAGE_SIZES = [25, 50, 100, 200];
 const CHIP_LIMIT = 14; // etiquetas visibles antes de «+N más»
 const BUSY_CELLS = 40000; // a partir de aquí se avisa de que se está generando
-const THEME_KEY = 'mockdata-theme';
 const STATE_KEY = 'mockdata-ajustes'; // últimos ajustes (mismo formato que el enlace compartido)
 const BOM = String.fromCharCode(0xfeff); // Excel lee bien los acentos en CSV/TSV
 
@@ -381,95 +383,33 @@ async function copyQuick() {
 }
 
 // ---------- buscador (combobox) ----------
-let matches = [];
-let active = -1;
-const optId = (f) => 'opt-' + f.id.replace(/\./g, '-');
-
-function suggestionPool() {
+// <md-field-search> (src/ui/components/md-field-search.js) lleva la lista, el teclado y la accesibilidad del combobox;
+// aquí solo se le dice qué campos ofrecer y qué hacer al elegir uno.
+const searchBox = document.querySelector('md-field-search');
+searchBox.getOptions = () => {
   const c = country();
   const all = available(c);
+  const option = (f, group) => ({
+    id: f.id,
+    group,
+    label: fieldTitle(f.id),
+    hint: f.id,
+    badge: !state.profile && state.selected.has(f.id),
+    haystack: fieldTitle(f.id) + ' ' + f.field.label + ' ' + f.id + ' ' + f.cat.label + ' ' + aliasText(f.id),
+  });
   return [
-    ...all.filter((f) => isDocField(f.id)).map((f) => ({ ...f, group: t('Documentos de {country}', { country: countryName(c) }) })),
-    ...all.filter((f) => !isDocField(f.id)).map((f) => ({ ...f, group: t(f.cat.label) })),
+    ...all.filter((f) => isDocField(f.id)).map((f) => option(f, t('Documentos de {country}', { country: countryName(c) }))),
+    ...all.filter((f) => !isDocField(f.id)).map((f) => option(f, t(f.cat.label))),
   ];
-}
-
-function renderSuggestions() {
-  const list = $('suggestions');
-  const q = norm($('search').value.trim());
-  const pool = suggestionPool();
-  matches = pool.filter((f) => !q || norm(fieldTitle(f.id) + ' ' + f.field.label + ' ' + f.id + ' ' + f.cat.label + ' ' + aliasText(f.id)).includes(q));
-  active = matches.length ? 0 : -1;
-  list.replaceChildren();
-  $('sugg-count').textContent = q ? t('{n} de {total} campos', { n: matches.length, total: pool.length }) : t('{n} campos', { n: pool.length });
-  if (!matches.length) list.append(el('li', { class: 'none', role: 'presentation', text: t('Ningún campo coincide con «{q}»', { q: $('search').value.trim() }) }));
-  let group = '';
-  matches.forEach((f, i) => {
-    if (f.group !== group) {
-      group = f.group;
-      list.append(el('li', { class: 'group', role: 'presentation', text: group }));
-    }
-    const li = el('li', { id: optId(f), class: 'opt', role: 'option', 'aria-selected': 'false' },
-      el('span', { class: 'opt-name' }, document.createTextNode(fieldTitle(f.id)), !state.profile && state.selected.has(f.id) ? el('span', { class: 'in-table', text: t('en la tabla') }) : null),
-      el('small', { text: f.id }));
-    li.addEventListener('mousedown', (ev) => ev.preventDefault());
-    li.addEventListener('mousemove', () => {
-      if (active !== i) {
-        active = i;
-        syncActive(false);
-      }
-    });
-    li.addEventListener('click', () => choose(i));
-    list.append(li);
-  });
-  list.scrollTop = 0;
-  syncActive(false);
-  updateMore();
-}
-
-function syncActive(scroll) {
-  const opts = [...$('suggestions').querySelectorAll('[role=option]')];
-  opts.forEach((li, i) => {
-    li.setAttribute('aria-selected', i === active ? 'true' : 'false');
-    if (i === active && scroll !== false) li.scrollIntoView({ block: 'nearest' });
-  });
-  if (active >= 0) $('search').setAttribute('aria-activedescendant', optId(matches[active]));
-  else $('search').removeAttribute('aria-activedescendant');
-}
-
-function updateMore() {
-  const list = $('suggestions');
-  let n = 0;
-  const edge = list.scrollTop + list.clientHeight;
-  list.querySelectorAll('[role=option]').forEach((li) => {
-    if (li.offsetTop + li.offsetHeight > edge + 2) n++;
-  });
-  $('sugg-more-n').textContent = t('{n} más', { n });
-  $('sugg-more').hidden = n === 0;
-}
-
-function openList() {
-  if (state.tab === 'perfil') return closeList();
-  $('sugg').hidden = false;
-  $('search').setAttribute('aria-expanded', 'true');
-  renderSuggestions();
-}
-function closeList() {
-  $('sugg').hidden = true;
-  $('search').setAttribute('aria-expanded', 'false');
-  $('search').removeAttribute('aria-activedescendant');
-}
-
-function choose(i) {
-  const f = matches[i];
-  if (!f) return;
-  state.quick = f.id;
+};
+const openList = () => searchBox.open();
+const closeList = () => searchBox.close();
+searchBox.addEventListener('md-choose', (ev) => {
+  state.quick = ev.detail.id;
   state.quickN = 0;
-  $('search').value = '';
-  closeList();
   renderQuick();
   setTab('dato');
-}
+});
 
 // Pastilla dentro del buscador con el campo elegido en «Dato»; la X vuelve al documento de identidad.
 const DEFAULT_QUICK = 'persona.documento';
@@ -502,6 +442,7 @@ const PLACEHOLDER = { dato: 'Busca un campo: dni, email, iban, sku...', perfil: 
 
 function setTab(name, focus) {
   state.tab = name;
+  searchBox.listDisabled = name === 'perfil'; // en Perfil el buscador solo filtra
   $('search').placeholder = t(PLACEHOLDER[name]);
   $('search').value = '';
   closeList();
@@ -1355,61 +1296,6 @@ function renderOutput() {
 }
 
 // ---------- resaltado de sintaxis ----------
-const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-const LANGS = {
-  code: /("(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*')(\s*(?::(?!:)|=>))?|(\/\/[^\n]*|#[^\n]*|<\?php)|(-?\b\d+(?:\.\d+)?(?:e[+-]?\d+)?\b)|\b(true|false|null|None|True|False|nil|export|const|default|interface|return|DATA|freeze)\b/g,
-  yaml: /^(\s*(?:- )?)([^\s:#][^:\n]*?)(:)(?=\s|$)|("(?:\\.|[^"\\\n])*")|(#[^\n]*)|(-?\b\d+(?:\.\d+)?\b)|\b(true|false|null)\b/gm,
-  sql: /('(?:''|[^'])*')|("(?:[^"])*")|(--[^\n]*)|(-?\b\d+(?:\.\d+)?(?:e[+-]?\d+)?\b)|\b(INSERT|INTO|VALUES|CREATE|TABLE|NULL|TRUE|FALSE|PRIMARY|KEY|NOT|VARCHAR|INTEGER|BIGINT|NUMERIC|BOOLEAN|DATE|TIMESTAMP|TEXT)\b/g,
-  markup: /(<!--[\s\S]*?-->)|(<\/?[\w:.-]+|\/?>|<\?xml|\?>|<!doctype)|([\w:.-]+)(=)("[^"]*")/gi,
-};
-const LANG_OF = { json: 'code', ndjson: 'code', js: 'code', ts: 'code', py: 'code', php: 'code', rb: 'code', yaml: 'yaml', openapi: 'yaml', sql: 'sql', 'sql-ddl': 'sql', xml: 'markup', dbunit: 'markup', html: 'markup' };
-
-function highlight(text, lang) {
-  const kind = LANG_OF[lang];
-  if (!kind) {
-    // CSV, TSV, Markdown: solo la cabecera resaltada.
-    const nl = text.indexOf('\n');
-    return nl < 0 ? '<span class="t-key">' + esc(text) + '</span>' : '<span class="t-key">' + esc(text.slice(0, nl)) + '</span>' + esc(text.slice(nl));
-  }
-  const re = LANGS[kind];
-  re.lastIndex = 0;
-  let out = '';
-  let last = 0;
-  let m;
-  const span = (cls, s) => '<span class="t-' + cls + '">' + esc(s) + '</span>';
-  while ((m = re.exec(text))) {
-    if (m[0] === '') {
-      re.lastIndex++;
-      continue;
-    }
-    out += esc(text.slice(last, m.index));
-    if (kind === 'code') {
-      if (m[1]) out += span(m[2] ? 'key' : 'str', m[1]) + (m[2] ? esc(m[2]) : '');
-      else if (m[3]) out += span('com', m[3]);
-      else if (m[4]) out += span('num', m[4]);
-      else out += span('kw', m[5]);
-    } else if (kind === 'yaml') {
-      if (m[2]) out += esc(m[1]) + span('key', m[2]) + esc(m[3]);
-      else if (m[4]) out += span('str', m[4]);
-      else if (m[5]) out += span('com', m[5]);
-      else if (m[6]) out += span('num', m[6]);
-      else out += span('kw', m[7]);
-    } else if (kind === 'sql') {
-      if (m[1]) out += span('str', m[1]);
-      else if (m[2]) out += span('key', m[2]);
-      else if (m[3]) out += span('com', m[3]);
-      else if (m[4]) out += span('num', m[4]);
-      else out += span('kw', m[5]);
-    } else {
-      if (m[1]) out += span('com', m[1]);
-      else if (m[2]) out += span('kw', m[2]);
-      else out += span('key', m[3]) + esc(m[4]) + span('str', m[5]);
-    }
-    last = re.lastIndex;
-  }
-  return out + esc(text.slice(last));
-}
-
 function paintCode(text, lang) {
   text = text.replace(/\r\n?/g, '\n'); // CSV usa CRLF: en pantalla, un solo salto (copiar y descargar no cambian)
   const lines = text.split('\n');
@@ -1704,30 +1590,11 @@ function downloadConfig() {
 }
 
 // ---------- tema y menú ----------
-// Tema: claro → oscuro → alto contraste → claro. Sin elección guardada se sigue al sistema
-// (prefers-color-scheme y prefers-contrast: more).
-const THEMES = ['light', 'dark', 'high-contrast']; // los valores de data-theme de LUZ
-const THEME_NAME = { light: 'claro', dark: 'oscuro', 'high-contrast': 'alto contraste' };
-function currentTheme() {
-  const t = document.documentElement.dataset.theme;
-  if (THEMES.includes(t)) return t;
-  if (matchMedia('(prefers-contrast: more)').matches) return 'high-contrast';
-  return matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-}
-function syncThemeButton() {
-  const now = currentTheme();
-  const next = THEMES[(THEMES.indexOf(now) + 1) % THEMES.length];
-  $('theme-btn').setAttribute('aria-label', t('Tema: {now}. Cambiar a {next}', { now: t(THEME_NAME[now]), next: t(THEME_NAME[next]) }));
-}
-function toggleTheme() {
-  const root = document.documentElement;
-  root.dataset.theme = THEMES[(THEMES.indexOf(currentTheme()) + 1) % THEMES.length];
-  try {
-    localStorage.setItem(THEME_KEY, root.dataset.theme);
-  } catch { /* almacenamiento bloqueado */ }
-  syncThemeButton();
-  toast(t('Tema: {name}', { name: t(THEME_NAME[root.dataset.theme]) }));
-}
+// El tema (Automático, Claro, Oscuro, Alto contraste) lo gestiona <luz-theme-mode> de LUZ: lo recuerda en localStorage
+// («luz-theme»), sigue prefers-color-scheme y prefers-contrast mientras esté en Automático y pone data-theme en <html>.
+// Su botón y su etiqueta se calculan al cambiar; al cambiar de idioma hay que pedirle que los recalcule.
+const themeMode = () => document.querySelector('luz-theme-mode');
+const refreshThemeMode = () => themeMode()?.refresh?.();
 
 function toggleSettings(open) {
   const s = $('settings');
@@ -1747,12 +1614,7 @@ function toggleNav(open) {
 function bind() {
   const search = $('search');
   if (/Mac|iPhone|iPad/.test(navigator.platform)) $('search-hint').textContent = '⌘K';
-  search.addEventListener('focus', openList);
-  search.addEventListener('click', () => {
-    if ($('sugg').hidden) openList();
-  });
   search.addEventListener('input', () => (state.tab === 'perfil' ? filterProfile() : openList()));
-  search.addEventListener('blur', closeList);
   // la X no le quita el foco al campo; vacía y dispara 'input' para que la lista o el perfil se actualicen
   $('search-pill-x').addEventListener('mousedown', (ev) => ev.preventDefault());
   $('search-pill-x').addEventListener('click', clearQuick);
@@ -1766,27 +1628,9 @@ function bind() {
     search.dispatchEvent(new Event('input'));
     search.focus();
   });
-  $('suggestions').addEventListener('scroll', updateMore);
+  // Flechas, Intro y Esc los gestiona <md-field-search>; Retroceso con el campo vacío quita el campo elegido
   search.addEventListener('keydown', (ev) => {
-    const last = matches.length - 1;
-    if (ev.key === 'ArrowDown') {
-      ev.preventDefault();
-      if ($('sugg').hidden) return openList();
-      if (!matches.length) return;
-      active = active < last ? active + 1 : 0;
-      syncActive(true);
-      updateMore();
-    } else if (ev.key === 'ArrowUp') {
-      ev.preventDefault();
-      if (!matches.length) return;
-      active = active > 0 ? active - 1 : last;
-      syncActive(true);
-      updateMore();
-    } else if (ev.key === 'Enter') {
-      ev.preventDefault();
-      if (!$('sugg').hidden) choose(active);
-    } else if (ev.key === 'Escape') closeList();
-    else if (ev.key === 'Backspace' && !search.value && state.tab === 'dato' && state.quick) clearQuick();
+    if (ev.key === 'Backspace' && !search.value && state.tab === 'dato' && state.quick) clearQuick();
   });
   document.addEventListener('keydown', (ev) => {
     // Ctrl/Cmd+K: un atajo con modificador no se dispara al dictar o al pulsar una tecla suelta (WCAG 2.1.4)
@@ -1831,13 +1675,11 @@ function bind() {
   // guía paso a paso de la tabla de datos
   const openTour = () => startTour(() => toggleSettings(true));
   $('tour-btn').addEventListener('click', openTour);
-  document.querySelectorAll('dialog [data-close]').forEach((b) => b.addEventListener('click', () => b.closest('dialog').close()));
   $('forget-settings').addEventListener('click', () => {
     try {
-      for (const k of [THEME_KEY, STATE_KEY, LANG_KEY, 'mockdata-guia']) localStorage.removeItem(k);
+      for (const k of ['luz-theme', 'mockdata-theme', STATE_KEY, LANG_KEY, 'mockdata-guia']) localStorage.removeItem(k);
     } catch {}
-    delete document.documentElement.dataset.theme;
-    syncThemeButton();
+    if (themeMode()?.choice) themeMode().choice = 'auto'; // vuelve a seguir al sistema
     toast(t('Ajustes borrados de este navegador. El tema vuelve a seguir al sistema.'));
   });
   for (const d of ['country-dialog', 'fields-dialog', 'drawer', 'legal-dialog', 'privacy-dialog', 'license-dialog']) {
@@ -1994,8 +1836,6 @@ function bind() {
   $('fd-all').addEventListener('click', () => pickerAll(true));
   $('fd-none').addEventListener('click', () => pickerAll(false));
 
-  $('theme-btn').addEventListener('click', toggleTheme);
-  syncThemeButton();
   $('nav-toggle').addEventListener('click', () => toggleNav());
   $('settings-toggle').addEventListener('click', () => toggleSettings());
   // engranaje de la cabecera: lleva a la tabla de datos con sus ajustes abiertos
@@ -2050,6 +1890,7 @@ function fillSelects() {
 // Cambio de idioma: textos marcados en el HTML (applyLang) y todo lo que pinta el JavaScript.
 function setLang(lang, { save = true } = {}) {
   applyLang(lang);
+  refreshThemeMode();
   $('lang-select').value = currentLang();
   document.title = t('MockData · Generador de datos ficticios para QA');
   if (save) {
@@ -2085,7 +1926,7 @@ function relabel() {
   rowsLabels();
   $('validity-help').textContent = t(VALIDITY_HELP[validity()]);
   updateSettingsSummary();
-  syncThemeButton();
+  refreshThemeMode();
   renderChips();
   refresh();
   renderQuick();
