@@ -6,7 +6,7 @@ import ar from '../src/ui/i18n/ar.js';
 
 // Cada t('…') del código tiene traducción en inglés y en árabe, con los mismos {marcadores}.
 const keys = new Set();
-for (const f of ['../src/ui/main.js', '../src/ui/tour.js']) {
+for (const f of ['../src/ui/main.js', '../src/ui/tour.js', '../src/ui/components/md-field-search.js', '../src/ui/components/md-record.js']) {
   const src = readFileSync(new URL(f, import.meta.url), 'utf8');
   for (const m of src.matchAll(/\bt\('((?:[^'\\]|\\.)*)'/g)) keys.add(m[1].replace(/\\'/g, "'"));
 }

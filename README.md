@@ -210,10 +210,12 @@ Para quien trabaja en el repositorio:
 ## Arquitectura
 
 ```text
-index.html, assets/css/       interfaz
+index.html, assets/css/       interfaz (site.css; theme.css pasa los colores a los tokens de LUZ; luz-bridge.css deja los elementos propios como estaban)
 assets/fonts/                 ET Book (MIT)
 assets/vendor/                driver.js (guía) y LUZ, con sus licencias
 src/ui/main.js                dato, perfil, tabla, copiar y descargar
+src/ui/components/            web components propios: <md-record> (ficha de un registro) y <md-field-search> (buscador de campos)
+src/ui/highlight.js           resaltado de la salida
 src/ui/i18n.js, i18n/         idiomas: la clave es el texto en español
 src/ui/tour.js, motion.js     guía paso a paso y animaciones
 src/ui/worker.js              descarga completa en segundo plano (mismos bytes que el CLI)

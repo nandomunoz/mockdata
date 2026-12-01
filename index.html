@@ -158,16 +158,27 @@
 </script>
 <script>
   // Tema elegido por el usuario (si lo hay) antes de pintar; si no, se sigue al sistema.
-  try { let t = localStorage.getItem('mockdata-theme'); if (t === 'contrast') t = 'high-contrast'; /* nombre anterior */ if (t === 'light' || t === 'dark' || t === 'high-contrast') document.documentElement.dataset.theme = t; } catch (e) {}
+  // <luz-theme-mode> lo guarda en «luz-theme»; la clave anterior de MockData («mockdata-theme») se migra una vez.
+  try {
+    let t = localStorage.getItem('luz-theme');
+    const old = localStorage.getItem('mockdata-theme');
+    if (old !== null) {
+      localStorage.removeItem('mockdata-theme');
+      if (!t) { t = old === 'contrast' ? 'high-contrast' : old; if (t === 'light' || t === 'dark' || t === 'high-contrast') localStorage.setItem('luz-theme', t); }
+    }
+    if (t === 'light' || t === 'dark' || t === 'high-contrast') document.documentElement.dataset.theme = t;
+  } catch (e) {}
 </script>
-<!-- Tokens de LUZ (solo variables CSS y fuentes, ningún estilo de elemento) y el tema de MockData; site.css los usa. -->
+<!-- LUZ (tokens y componentes), el puente que deja los elementos de MockData como estaban, el tema de MockData y site.css. Orden importante. -->
 <link rel="stylesheet" href="assets/vendor/luz/tokens/dist/luz-tokens.min.css">
+<link rel="stylesheet" href="assets/vendor/luz/core/dist/luz.min.css">
+<link rel="stylesheet" href="assets/css/luz-bridge.css?v=1">
 <link rel="stylesheet" href="assets/css/theme.css?v=1">
-<link rel="stylesheet" href="assets/css/site.css?v=0.12.2">
-<script type="module" src="src/ui/main.js?v=0.12.0"></script>
+<link rel="stylesheet" href="assets/css/site.css?v=0.13.0">
+<script type="module" src="src/ui/main.js?v=0.13.0"></script>
 </head>
 <body>
-<a class="skip" href="#search" data-i18n>Saltar al generador</a>
+<a class="luz-skip-link" href="#search" data-i18n>Saltar al generador</a>
 
 <header class="top">
   <a class="brand" href="#top" aria-label="MockData, inicio" data-i18n-attr="aria-label" data-i18n-html>
@@ -184,7 +195,15 @@
       <option value="en" lang="en" title="English">EN</option>
       <option value="ar" lang="ar" title="العربية">AR</option>
     </select>
-    <button type="button" class="theme-btn" id="theme-btn" aria-label="Tema: claro. Cambiar a oscuro" title="Tema: claro, oscuro o alto contraste" data-i18n-attr="title"><svg class="sun" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"></path></svg><svg class="moon" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5Z"></path></svg><svg class="contrast" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="8.5"></circle><path d="M12 3.5a8.5 8.5 0 0 1 0 17Z" fill="currentColor"></path></svg></button>
+    <luz-theme-mode inline>
+      <fieldset class="luz-theme-mode__group">
+        <legend class="luz-theme-mode__legend" data-i18n>Tema</legend>
+        <label class="luz-theme-mode__option"><input class="luz-theme-mode__input" type="radio" name="luz-theme-mode" value="auto" checked><svg class="luz-theme-mode__icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"></rect><path d="M8 20h8M12 16v4"></path></svg><span data-i18n>Automático</span></label>
+        <label class="luz-theme-mode__option"><input class="luz-theme-mode__input" type="radio" name="luz-theme-mode" value="light"><svg class="luz-theme-mode__icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"></path></svg><span data-i18n>Claro</span></label>
+        <label class="luz-theme-mode__option"><input class="luz-theme-mode__input" type="radio" name="luz-theme-mode" value="dark"><svg class="luz-theme-mode__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5Z"></path></svg><span data-i18n>Oscuro</span></label>
+        <label class="luz-theme-mode__option"><input class="luz-theme-mode__input" type="radio" name="luz-theme-mode" value="high-contrast"><svg class="luz-theme-mode__icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"></circle><path d="M12 3.5a8.5 8.5 0 0 1 0 17Z" fill="currentColor"></path></svg><span data-i18n>Alto contraste</span></label>
+      </fieldset>
+    </luz-theme-mode>
     <button type="button" class="theme-btn nav-toggle" id="nav-toggle" aria-label="Menú" aria-expanded="false" aria-controls="top-nav" data-i18n-attr="aria-label"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"></path></svg></button>
     <button type="button" class="theme-btn" id="config-btn" aria-label="Configuración de la tabla de datos" aria-controls="panel-tabla" title="Configuración" data-i18n-attr="aria-label title"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"></path></svg></button>
   </div>
@@ -201,22 +220,7 @@
     </div>
 
     <div class="search-row">
-      <div class="search">
-        <svg class="search-ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"></circle><path d="m16 16 4.5 4.5"></path></svg>
-        <label class="visually-hidden" for="search" data-i18n>Buscar campos</label>
-        <span class="search-pill" id="search-pill" hidden><span class="search-pill-text" id="search-pill-text"></span><button type="button" class="search-pill-x" id="search-pill-x" aria-label="Quitar el campo elegido" title="Quitar" data-i18n-attr="aria-label title"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg></button></span>
-        <input id="search" type="text" role="combobox" aria-expanded="false" aria-controls="suggestions" aria-autocomplete="list" aria-keyshortcuts="Control+K Meta+K" autocomplete="off" spellcheck="false" placeholder="Busca un campo: dni, email, iban, sku..." data-i18n-attr="placeholder">
-        <button type="button" class="search-clear" id="search-clear" aria-label="Borrar búsqueda" title="Borrar búsqueda" data-i18n-attr="aria-label title"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg></button>
-        <kbd class="hint" id="search-hint" aria-hidden="true">Ctrl K</kbd>
-        <div class="sugg" id="sugg" hidden>
-          <ul id="suggestions" class="suggestions" role="listbox" aria-label="Campos" data-i18n-attr="aria-label"></ul>
-          <div class="sugg-more" id="sugg-more" hidden>↓ <span id="sugg-more-n"></span></div>
-          <div class="sugg-foot">
-            <span id="sugg-count"></span>
-            <span class="keys" data-i18n-html><kbd>↑</kbd><kbd>↓</kbd> navegar <kbd>↵</kbd> elegir <kbd>Esc</kbd> cerrar</span>
-          </div>
-        </div>
-      </div>
+      <md-field-search class="search"></md-field-search>
       <button type="button" class="country-btn" id="country-btn" aria-haspopup="dialog" title="Cambiar de país" data-i18n-attr="title">
         <span class="c-flag" id="c-flag" aria-hidden="true"></span>
         <span class="visually-hidden" data-i18n>País: </span><span class="c-name" id="c-name"></span>
@@ -411,7 +415,7 @@
     </div>
   </section>
 
-  <section class="band" aria-label="Privacidad" data-i18n-attr="aria-label">
+  <section class="luz-band" aria-label="Privacidad" data-i18n-attr="aria-label">
     <p data-i18n-html><strong>Nada sale de tu navegador.</strong> Los datos se generan en esta página con JavaScript. Ninguna petición lleva tus elecciones ni el resultado.</p>
   </section>
 
@@ -452,15 +456,17 @@
 
   <section class="faq" id="faq" aria-labelledby="faq-title">
     <h2 id="faq-title" data-i18n>Preguntas</h2>
-    <details class="qa"><summary data-i18n>¿Los números de documento son reales?</summary><p data-i18n>No. En el modo «Seguros» (el predeterminado) cada documento tiene el formato correcto pero es imposible: letra de control errónea, área 000 en el SSN, prefijo QQ en el NINO o rango 999 de pruebas en el NHS. «Válidos» calcula bien el dígito de control, para probar validaciones que lo comprueban; por casualidad un documento, un teléfono o una cuenta pueden coincidir con uno real, así que úsalos solo en entornos que no llamen, envíen mensajes ni cobren. «Inválidos» falla a propósito, para pruebas negativas.</p></details>
-    <details class="qa"><summary data-i18n>¿Qué países hay y qué cambia en cada uno?</summary><p data-i18n>Catorce: España, Estados Unidos y Reino Unido con todos los campos y documentos con dígito de control (DNI y NIE, SSN, NINO y NHS); México, Argentina, Colombia, Chile, Francia, Alemania, Brasil, Arabia Saudí, Emiratos Árabes Unidos, Egipto y Marruecos en nivel básico, con nombres, direcciones, teléfonos y cuentas del país y un documento con patrón siempre imposible. En los cuatro países árabes, nombres, ciudades y calles salen en árabe. El país sale de tu navegador y se cambia con la bandera del buscador.</p></details>
-    <details class="qa"><summary data-i18n>No encuentro mi campo. ¿Cómo se llama aquí?</summary><p data-i18n>El buscador entiende el nombre que uses en tu país o en inglés: «cédula», «cni», «curp», «rut» o «national id» llevan al documento de identidad; «celular» o «mobile» al teléfono; «zip» o «postcode» al código postal; «cif», «nif», «ein» o «vat» al ID fiscal. Hay 96 campos en 11 categorías; en la Tabla de datos, «Añadir campos» los muestra todos.</p></details>
-    <details class="qa"><summary data-i18n>¿Por qué salen los mismos datos al recargar?</summary><p data-i18n>Porque la semilla es la misma, y es a propósito: así un fallo se puede reproducir. Para otro valor pulsa «Otro valor» en Dato, el botón de recargar en Perfil o el dado junto a la semilla en la Tabla de datos.</p></details>
-    <details class="qa"><summary data-i18n>¿Cómo comparto exactamente los mismos datos?</summary><p data-i18n-html>«Copiar enlace» crea un enlace que reproduce la configuración y los datos en otro navegador. «Config CLI» descarga un JSON para <code>node bin/mockdata.js --config</code>: con la misma semilla la terminal da los mismos bytes que la web.</p></details>
-    <details class="qa"><summary data-i18n>¿Es gratis? ¿Hay límites?</summary><p data-i18n>Sí, es gratis. En la web, cada lote admite hasta 10.000 filas y «Descargar todo» llega a 1.000.000 de registros, generados en segundo plano sin bloquear la página. En la terminal no hay límite: la salida va por trozos con memoria constante.</p></details>
-    <details class="qa"><summary data-i18n>¿Qué pasa con mis datos?</summary><p data-i18n>No se envía nada. La página genera los datos en tu navegador, no usa cookies y no hace peticiones a terceros: ni analítica, ni fuentes externas. Solo el tema y tus últimos ajustes se guardan en este navegador para recuperarlos al volver, y puedes borrarlos en «Privacidad y cookies», al pie. Como en cualquier web, el alojamiento (GitHub Pages) recibe la IP de la visita.</p></details>
-    <details class="qa"><summary data-i18n>¿Hay atajos de teclado?</summary><p data-i18n-html><kbd>Ctrl</kbd> <kbd>K</kbd> (<kbd>⌘</kbd> <kbd>K</kbd> en Mac) lleva al buscador; <kbd>↑</kbd> <kbd>↓</kbd> recorren las sugerencias, <kbd>↵</kbd> elige y <kbd>Esc</kbd> cierra; con el buscador vacío, <kbd>Retroceso</kbd> quita el campo elegido. En la ficha de una fila, <kbd>←</kbd> <kbd>→</kbd> pasan a la anterior o la siguiente.</p></details>
-    <details class="qa"><summary data-i18n>¿Necesito una cuenta?</summary><p data-i18n>No. No hay registro, ni instalación, ni clave de API.</p></details>
+    <div class="luz-accordion">
+    <details><summary data-i18n>¿Los números de documento son reales?</summary><p data-i18n>No. En el modo «Seguros» (el predeterminado) cada documento tiene el formato correcto pero es imposible: letra de control errónea, área 000 en el SSN, prefijo QQ en el NINO o rango 999 de pruebas en el NHS. «Válidos» calcula bien el dígito de control, para probar validaciones que lo comprueban; por casualidad un documento, un teléfono o una cuenta pueden coincidir con uno real, así que úsalos solo en entornos que no llamen, envíen mensajes ni cobren. «Inválidos» falla a propósito, para pruebas negativas.</p></details>
+    <details><summary data-i18n>¿Qué países hay y qué cambia en cada uno?</summary><p data-i18n>Catorce: España, Estados Unidos y Reino Unido con todos los campos y documentos con dígito de control (DNI y NIE, SSN, NINO y NHS); México, Argentina, Colombia, Chile, Francia, Alemania, Brasil, Arabia Saudí, Emiratos Árabes Unidos, Egipto y Marruecos en nivel básico, con nombres, direcciones, teléfonos y cuentas del país y un documento con patrón siempre imposible. En los cuatro países árabes, nombres, ciudades y calles salen en árabe. El país sale de tu navegador y se cambia con la bandera del buscador.</p></details>
+    <details><summary data-i18n>No encuentro mi campo. ¿Cómo se llama aquí?</summary><p data-i18n>El buscador entiende el nombre que uses en tu país o en inglés: «cédula», «cni», «curp», «rut» o «national id» llevan al documento de identidad; «celular» o «mobile» al teléfono; «zip» o «postcode» al código postal; «cif», «nif», «ein» o «vat» al ID fiscal. Hay 96 campos en 11 categorías; en la Tabla de datos, «Añadir campos» los muestra todos.</p></details>
+    <details><summary data-i18n>¿Por qué salen los mismos datos al recargar?</summary><p data-i18n>Porque la semilla es la misma, y es a propósito: así un fallo se puede reproducir. Para otro valor pulsa «Otro valor» en Dato, el botón de recargar en Perfil o el dado junto a la semilla en la Tabla de datos.</p></details>
+    <details><summary data-i18n>¿Cómo comparto exactamente los mismos datos?</summary><p data-i18n-html>«Copiar enlace» crea un enlace que reproduce la configuración y los datos en otro navegador. «Config CLI» descarga un JSON para <code>node bin/mockdata.js --config</code>: con la misma semilla la terminal da los mismos bytes que la web.</p></details>
+    <details><summary data-i18n>¿Es gratis? ¿Hay límites?</summary><p data-i18n>Sí, es gratis. En la web, cada lote admite hasta 10.000 filas y «Descargar todo» llega a 1.000.000 de registros, generados en segundo plano sin bloquear la página. En la terminal no hay límite: la salida va por trozos con memoria constante.</p></details>
+    <details><summary data-i18n>¿Qué pasa con mis datos?</summary><p data-i18n>No se envía nada. La página genera los datos en tu navegador, no usa cookies y no hace peticiones a terceros: ni analítica, ni fuentes externas. Solo el tema y tus últimos ajustes se guardan en este navegador para recuperarlos al volver, y puedes borrarlos en «Privacidad y cookies», al pie. Como en cualquier web, el alojamiento (GitHub Pages) recibe la IP de la visita.</p></details>
+    <details><summary data-i18n>¿Hay atajos de teclado?</summary><p data-i18n-html><kbd>Ctrl</kbd> <kbd>K</kbd> (<kbd>⌘</kbd> <kbd>K</kbd> en Mac) lleva al buscador; <kbd>↑</kbd> <kbd>↓</kbd> recorren las sugerencias, <kbd>↵</kbd> elige y <kbd>Esc</kbd> cierra; con el buscador vacío, <kbd>Retroceso</kbd> quita el campo elegido. En la ficha de una fila, <kbd>←</kbd> <kbd>→</kbd> pasan a la anterior o la siguiente.</p></details>
+    <details><summary data-i18n>¿Necesito una cuenta?</summary><p data-i18n>No. No hay registro, ni instalación, ni clave de API.</p></details>
+  </div>
   </section>
 </main>
 
@@ -485,7 +491,7 @@
   <div class="modal-box">
     <div class="modal-head">
       <h2 id="legal-title" data-i18n>Aviso legal</h2>
-      <button type="button" class="x" data-close aria-label="Cerrar" data-i18n-attr="aria-label"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg></button>
+      <button type="button" class="x" commandfor="legal-dialog" command="close" aria-label="Cerrar" data-i18n-attr="aria-label"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg></button>
     </div>
     <div class="legal-body">
       <h3 data-i18n>Quién publica esta página</h3>
@@ -506,7 +512,7 @@
   <div class="modal-box">
     <div class="modal-head">
       <h2 id="license-title" data-i18n>Licencia</h2>
-      <button type="button" class="x" data-close aria-label="Cerrar" data-i18n-attr="aria-label"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg></button>
+      <button type="button" class="x" commandfor="license-dialog" command="close" aria-label="Cerrar" data-i18n-attr="aria-label"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg></button>
     </div>
     <div class="legal-body">
       <p data-i18n-html>MockData es software libre bajo la <strong>GNU Affero General Public License v3.0</strong> (AGPL-3.0). En corto: úsalo gratis para lo que quieras, y si lo cambias y lo compartes, comparte también tus cambios con la misma licencia.</p>
@@ -539,7 +545,7 @@
   <div class="modal-box">
     <div class="modal-head">
       <h2 id="privacy-title" data-i18n>Privacidad y cookies</h2>
-      <button type="button" class="x" data-close aria-label="Cerrar" data-i18n-attr="aria-label"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg></button>
+      <button type="button" class="x" commandfor="privacy-dialog" command="close" aria-label="Cerrar" data-i18n-attr="aria-label"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg></button>
     </div>
     <div class="legal-body">
       <h3 data-i18n>Sin cookies y sin datos personales</h3>
@@ -547,7 +553,7 @@
       <h3 data-i18n>Lo que se guarda en tu navegador</h3>
       <p data-i18n-html>Solo unas preferencias, en el almacenamiento local (<code>localStorage</code>) de este navegador y para que la página te las recuerde al volver:</p>
       <ul>
-        <li data-i18n-html><code>mockdata-theme</code>: el tema claro u oscuro, si lo eliges con el botón de la cabecera.</li>
+        <li data-i18n-html><code>luz-theme</code>: el tema (claro, oscuro o alto contraste), si lo eliges con el botón de la cabecera. Es la clave de LUZ, el sistema de diseño de la página.</li>
         <li data-i18n-html><code>mockdata-ajustes</code>: tus últimos ajustes de la tabla de datos (país, campos, formato, semilla…).</li>
         <li data-i18n-html><code>mockdata-lang</code>: el idioma de la página, si lo eliges en la cabecera.</li>
         <li data-i18n-html><code>mockdata-guia</code>: que ya viste la guía de la tabla de datos, para no volver a abrirla sola.</li>

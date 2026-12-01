@@ -1,0 +1,18 @@
+/* Puente entre LUZ y MockData.
+   LUZ da estilo a elementos sueltos (button, input, table, th, a, h1…, y pone margin y padding a cero en todo) dentro de sus
+   capas CSS. MockData tiene sus propias reglas para esos elementos, así que aquí se anulan los de LUZ en todo lo que no lleva
+   una clase luz-* ni está dentro de un componente de LUZ: esas piezas se ven como antes y las que usan LUZ (class="luz-…")
+   se ven como las dibuja LUZ. `revert-layer` devuelve el valor de la capa anterior. Debe cargarse justo después de luz.min.css. */
+@layer luz.generic {
+  :not([class*="luz-"], [class*="luz-"] *) { margin: revert-layer; padding: revert-layer; }
+  ::-webkit-scrollbar, ::-webkit-scrollbar-track, ::-webkit-scrollbar-thumb { all: revert-layer; }
+}
+@layer luz.elements {
+  :where(a, abbr, address, audio, b, blockquote, body, button, canvas, caption, code, dd, del, details, dfn, dialog, dl, dt, embed, fieldset, figcaption, figure, h1, h2, h3, h4, h5, h6, hr, html, iframe, img, input, ins, kbd, label, legend, li, mark, menu, meter, object, ol, output, p, picture, pre, progress, rt, s, samp, select, small, strong, sub, summary, sup, svg, table, td, textarea, th, time, tr, u, ul, var, video):not([class*="luz-"], [class*="luz-"] *) { all: revert-layer; }
+}
+@layer luz.objects {
+  :where(footer, main, ol, ul):not([class*="luz-"], [class*="luz-"] *) { all: revert-layer; }
+}
+@layer luz.components {
+  :where(a, blockquote, button, caption, code, dd, details, dt, figure, form, h1, h2, h3, h4, h5, h6, hr, iframe, img, input, label, li, ol, picture, pre, s, select, summary, svg, table, tbody, td, textarea, th, thead, time, tr, ul, video):not([class*="luz-"], [class*="luz-"] *) { all: revert-layer; }
+}
