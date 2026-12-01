@@ -36,7 +36,7 @@ export class MdRecord extends HTMLElement {
       '<nav class="p-index" data-r="index" aria-label="Categorías" data-i18n-attr="aria-label"></nav>' +
       '<div data-r="rel"></div>' +
       '<div class="p-body" data-r="body"></div>' +
-      '<p class="p-empty" data-r="empty" hidden>Ningún dato coincide.</p>';
+      '<p class="p-empty" data-r="empty" role="status" data-i18n hidden>Ningún dato coincide.</p>';
     const h = this.querySelector('[data-r="title"]');
     if (this.hasAttribute('heading-id')) h.id = this.getAttribute('heading-id');
     h.textContent = this.getAttribute('heading') || '';

@@ -443,6 +443,7 @@ const PLACEHOLDER = { dato: 'Busca un campo: dni, email, iban, sku...', perfil: 
 function setTab(name, focus) {
   state.tab = name;
   searchBox.listDisabled = name === 'perfil'; // en Perfil el buscador solo filtra
+  $('search-label').textContent = t(name === 'perfil' ? 'Filtrar el perfil' : 'Buscar campos');
   $('search').placeholder = t(PLACEHOLDER[name]);
   $('search').value = '';
   closeList();
