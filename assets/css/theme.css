@@ -1,0 +1,80 @@
+/* MockData · tema de LUZ: pasa los colores de la página a los tokens semánticos de @luz-ds/tokens.
+   Solo cambia tokens; no toca ningún componente de LUZ. Tres bloques completos: claro, oscuro y alto contraste.
+   Claro es el predeterminado; oscuro y alto contraste salen de data-theme (lo pone <luz-theme-mode>) o, sin elección,
+   de prefers-color-scheme y prefers-contrast. SIN COMPROBAR: falta pasar `npx @luz-ds/tokens check-contrast`. */
+
+:root,
+:root[data-theme="light"] {
+  --luz-surface-page: #f3f0e8; --luz-surface: #fbfaf6; --luz-surface-muted: #f3f0e8; --luz-surface-strong: #e9e5d8;
+  --luz-surface-hover: #ece8dc; --luz-surface-pressed: #e2ddcd; --luz-scrim: rgb(23 21 15 / 0.6);
+  --luz-text-primary: #17150f; --luz-text-secondary: #4f4b40; --luz-text-muted: #6a665b; --luz-text-disabled: #8a8576; --luz-text-on-fill: #ffffff;
+  --luz-divider: #dcd7c9; --luz-outline: #7a7566; --luz-focus-ring: #2f4bff;
+  --luz-brand-primary: #2f4bff; --luz-brand-hover: #2339cc; --luz-brand-active: #1b2ca3; --luz-brand-subtle: #e6e9ff;
+  --luz-brand-fill: #2f4bff; --luz-brand-fill-hover: #2339cc; --luz-brand-fill-active: #1b2ca3;
+  --luz-color-danger: #c2410c; --luz-color-danger-bg: #fff1e8; --luz-color-danger-fill: #c2410c;
+  --luz-color-success: #177734; --luz-color-success-bg: #eefff5;
+  --luz-input-bg: #fbfaf6; --luz-input-border: #7a7566;
+  --luz-shadow-sm: 0 1px 2px rgb(23 21 15 / 0.06); --luz-shadow-md: 0 1px 2px rgb(23 21 15 / 0.06), 0 12px 32px -12px rgb(23 21 15 / 0.18); --luz-shadow-lg: 0 1px 2px rgb(23 21 15 / 0.06), 0 24px 48px -16px rgb(23 21 15 / 0.3);
+  --luz-radius-sm: 4px; --luz-radius-md: 4px;
+  --luz-font-body: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --luz-font-sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --luz-font-heading: "ET Book", Palatino, "Palatino Linotype", Georgia, serif;
+  --luz-font-serif: "ET Book", Palatino, "Palatino Linotype", Georgia, serif;
+  --luz-font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+:root[data-theme="dark"] {
+  --luz-surface-page: #0e0f12; --luz-surface: #16171c; --luz-surface-muted: #0e0f12; --luz-surface-strong: #22242b;
+  --luz-surface-hover: #1d1f26; --luz-surface-pressed: #262831; --luz-scrim: rgb(0 0 0 / 0.7);
+  --luz-text-primary: #ecebe5; --luz-text-secondary: #c4c1b6; --luz-text-muted: #9a978c; --luz-text-disabled: #77746a; --luz-text-on-fill: #0a0f26;
+  --luz-divider: #2a2c33; --luz-outline: #7d7f88; --luz-focus-ring: #8ea2ff;
+  --luz-brand-primary: #8ea2ff; --luz-brand-hover: #a9b8ff; --luz-brand-active: #c4cfff; --luz-brand-subtle: rgb(142 162 255 / 0.14);
+  --luz-brand-fill: #8ea2ff; --luz-brand-fill-hover: #a9b8ff; --luz-brand-fill-active: #c4cfff;
+  --luz-color-danger: #fb923c; --luz-color-danger-bg: rgb(251 146 60 / 0.12); --luz-color-danger-fill: #fb923c;
+  --luz-color-success: #3ecf8e; --luz-color-success-bg: rgb(62 207 142 / 0.12);
+  --luz-input-bg: #16171c; --luz-input-border: #7d7f88;
+  --luz-shadow-sm: 0 1px 2px rgb(0 0 0 / 0.4); --luz-shadow-md: 0 1px 2px rgb(0 0 0 / 0.4), 0 16px 40px -14px rgb(0 0 0 / 0.6); --luz-shadow-lg: 0 1px 2px rgb(0 0 0 / 0.4), 0 28px 56px -16px rgb(0 0 0 / 0.7);
+}
+
+:root[data-theme="high-contrast"] {
+  --luz-surface-page: #000000; --luz-surface: #000000; --luz-surface-muted: #000000; --luz-surface-strong: #1a1a1a;
+  --luz-surface-hover: #1a1a1a; --luz-surface-pressed: #333333; --luz-scrim: rgb(0 0 0 / 0.85);
+  --luz-text-primary: #ffffff; --luz-text-secondary: #ffffff; --luz-text-muted: #e6e6e6; --luz-text-disabled: #bdbdbd; --luz-text-on-fill: #000000;
+  --luz-divider: #ffffff; --luz-outline: #ffffff; --luz-focus-ring: #ffd400;
+  --luz-brand-primary: #ffd400; --luz-brand-hover: #ffe55c; --luz-brand-active: #fff08f; --luz-brand-subtle: #1a1a1a;
+  --luz-brand-fill: #ffd400; --luz-brand-fill-hover: #ffe55c; --luz-brand-fill-active: #fff08f;
+  --luz-color-danger: #ff8a65; --luz-color-danger-bg: #1a1a1a; --luz-color-danger-fill: #ff8a65;
+  --luz-color-success: #7dffb2; --luz-color-success-bg: #1a1a1a;
+  --luz-input-bg: #000000; --luz-input-border: #ffffff;
+  --luz-shadow-sm: none; --luz-shadow-md: none; --luz-shadow-lg: none;
+}
+
+/* Sin elección del usuario (ni data-theme): se sigue al sistema, como hacía la página antes. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    --luz-surface-page: #0e0f12; --luz-surface: #16171c; --luz-surface-muted: #0e0f12; --luz-surface-strong: #22242b;
+    --luz-surface-hover: #1d1f26; --luz-surface-pressed: #262831; --luz-scrim: rgb(0 0 0 / 0.7);
+    --luz-text-primary: #ecebe5; --luz-text-secondary: #c4c1b6; --luz-text-muted: #9a978c; --luz-text-disabled: #77746a; --luz-text-on-fill: #0a0f26;
+    --luz-divider: #2a2c33; --luz-outline: #7d7f88; --luz-focus-ring: #8ea2ff;
+    --luz-brand-primary: #8ea2ff; --luz-brand-hover: #a9b8ff; --luz-brand-active: #c4cfff; --luz-brand-subtle: rgb(142 162 255 / 0.14);
+    --luz-brand-fill: #8ea2ff; --luz-brand-fill-hover: #a9b8ff; --luz-brand-fill-active: #c4cfff;
+    --luz-color-danger: #fb923c; --luz-color-danger-bg: rgb(251 146 60 / 0.12); --luz-color-danger-fill: #fb923c;
+    --luz-color-success: #3ecf8e; --luz-color-success-bg: rgb(62 207 142 / 0.12);
+    --luz-input-bg: #16171c; --luz-input-border: #7d7f88;
+    --luz-shadow-sm: 0 1px 2px rgb(0 0 0 / 0.4); --luz-shadow-md: 0 1px 2px rgb(0 0 0 / 0.4), 0 16px 40px -14px rgb(0 0 0 / 0.6); --luz-shadow-lg: 0 1px 2px rgb(0 0 0 / 0.4), 0 28px 56px -16px rgb(0 0 0 / 0.7);
+  }
+}
+@media (prefers-contrast: more) {
+  :root:not([data-theme]) {
+    --luz-surface-page: #000000; --luz-surface: #000000; --luz-surface-muted: #000000; --luz-surface-strong: #1a1a1a;
+    --luz-surface-hover: #1a1a1a; --luz-surface-pressed: #333333; --luz-scrim: rgb(0 0 0 / 0.85);
+    --luz-text-primary: #ffffff; --luz-text-secondary: #ffffff; --luz-text-muted: #e6e6e6; --luz-text-disabled: #bdbdbd; --luz-text-on-fill: #000000;
+    --luz-divider: #ffffff; --luz-outline: #ffffff; --luz-focus-ring: #ffd400;
+    --luz-brand-primary: #ffd400; --luz-brand-hover: #ffe55c; --luz-brand-active: #fff08f; --luz-brand-subtle: #1a1a1a;
+    --luz-brand-fill: #ffd400; --luz-brand-fill-hover: #ffe55c; --luz-brand-fill-active: #fff08f;
+    --luz-color-danger: #ff8a65; --luz-color-danger-bg: #1a1a1a; --luz-color-danger-fill: #ff8a65;
+    --luz-color-success: #7dffb2; --luz-color-success-bg: #1a1a1a;
+    --luz-input-bg: #000000; --luz-input-border: #ffffff;
+    --luz-shadow-sm: none; --luz-shadow-md: none; --luz-shadow-lg: none;
+  }
+}
