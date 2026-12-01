@@ -423,7 +423,7 @@ main > section.luz-band { padding-block: var(--luz-space-2xl); }
 .cli-head { padding: 10px 16px; border-bottom: 1px solid var(--code-line); font: 13px var(--mono); color: var(--code-muted); }
 .cli pre { margin: 0; padding: 16px; overflow-x: auto; font: 13px/1.7 var(--mono); }
 .cli .c { color: var(--code-muted); }
-.faq { max-width: 780px; }
+.faq details { background: transparent; border: 0; }
 .foot { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; padding: 28px clamp(16px, 4vw, 48px); border-top: 1px solid var(--line); color: var(--muted); font-size: 14px; }
 .foot p { margin: 0; }
 
@@ -1094,7 +1094,7 @@ html:has(dialog[open]) { overflow: hidden; }
 /* =====================================================================
    Tabla de datos: sección propia bajo el generador; el engranaje de la cabecera lleva a sus ajustes
    ===================================================================== */
-main > section.table-sec { padding: 72px 0; }
+main > section.table-sec { padding: 128px 0 72px; }
 .table-sec .lede { margin: 8px 0 20px; }
 #tabla { scroll-margin-top: 72px; }
 
