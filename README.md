@@ -24,7 +24,11 @@ Arriba hay dos pestañas, Dato y Perfil, unidas al buscador (el país sale del n
 - **Exportar**: cada fila, grupo, registro, lote o tabla tiene un menú con «copiar» y «descargar» en los 20 formatos; «Descargar todo» genera todos los lotes o tablas en segundo plano, también en cualquier formato. Un resumen indica registros, lotes, columnas, tamaño, validez y casos límite.
 - **Config CLI** guarda la configuración para `node bin/mockdata.js --config`, y «Copiar enlace» crea un enlace (`#…`) que da los mismos datos en otro navegador. La URL de la página no cambia mientras trabajas: tus últimos ajustes se guardan en el navegador (`localStorage`) y se recuperan al volver.
 
-El tema sigue al sistema; el botón de la cabecera lo fija en claro u oscuro.
+- **Idiomas**: español, inglés y árabe (de derecha a izquierda), con el selector de la cabecera o `?lang=en` / `?lang=ar` en la URL; si no, el del navegador. Los textos están en `src/ui/i18n/` (la clave es el texto en español).
+- **Tema**: sigue al sistema (también `prefers-contrast: more`); el botón de la cabecera pasa por claro, oscuro y alto contraste.
+- **Guía paso a paso** de la tabla de datos (driver.js, copia local en `assets/vendor/driver.js`): botón «Guía paso a paso» junto al título, y se abre sola la primera vez que se pulsa el engranaje. Se puede saltar.
+- **Semilla por defecto**: única en cada primera visita (país, fecha, hora y una parte aleatoria, p. ej. `es-20261201-070652-k3f9x2`), para que dos personas no obtengan los mismos datos; luego se guarda en el navegador.
+- **Animaciones** discretas (aparición de secciones, valor nuevo) solo con `prefers-reduced-motion: no-preference`.
 
 ### CLI (Node 20 o superior)
 
@@ -134,7 +138,7 @@ Las tarjetas nunca se generan al azar con prefijos reales, tampoco en `valid`: P
 
 `safe` conserva el formato pero falla el control, así que ningún valor puede pertenecer a nadie.
 `valid` sirve para pruebas de aceptación: que un número pase el control no lo asocia a nadie, pero podría coincidir con uno emitido. Úsalo solo en entornos de prueba.
-El modo de validez se aplica a España, Estados Unidos y Reino Unido (nivel completo). Los demás países (nivel básico) siempre usan `safe`.
+El modo de validez se aplica a España, Estados Unidos y Reino Unido (nivel completo). Los demás países (nivel básico) siempre usan `safe`: México, Argentina, Colombia, Chile, Francia, Alemania, Brasil y, con nombres, ciudades y calles en árabe, Arabia Saudí (`sa`), Emiratos Árabes Unidos (`ae`), Egipto (`eg`) y Marruecos (`ma`). Sus emails y usuarios usan la transliteración latina de los nombres.
 
 ## Garantía sintética
 
@@ -196,6 +200,10 @@ Sigue el plan derivado de `deep-research-report.md`:
 - Interfaz en inglés y revisión WCAG 2.2 AA con lector de pantalla.
 - No incluye aviso legal ni política de privacidad.
 
+## Publicación
+
+La web se publica en GitHub Pages, en https://nandomunoz.com/mockdata/, con el flujo `.github/workflows/pages.yml`: en cada push a `main` pasa los tests y sube solo lo que la página necesita (`index.html`, `assets`, `src`, `schemas`, `LICENSE`, `robots.txt`, `sitemap.xml`). Las reglas de rastreo de `robots.txt` hay que copiarlas al `robots.txt` de la raíz del dominio (repositorio `nandomunoz.github.io`).
+
 ## Licencia
 
-[GNU AGPL-3.0](LICENSE). Úsalo gratis, también en proyectos comerciales; si distribuyes una versión modificada, o la ofreces como servicio web a otras personas, comparte su código fuente con la misma licencia. Los datos generados no quedan bajo la AGPL. La fuente ET Book y los ficheros de LUZ en `assets/vendor/luz` tienen licencia MIT, compatible, con sus avisos junto a cada uno.
+[GNU AGPL-3.0](LICENSE). Úsalo gratis, también en proyectos comerciales; si distribuyes una versión modificada, o la ofreces como servicio web a otras personas, comparte su código fuente con la misma licencia. Los datos generados no quedan bajo la AGPL. La fuente ET Book, los ficheros de LUZ en `assets/vendor/luz` y driver.js en `assets/vendor/driver.js` tienen licencia MIT, compatible, con sus avisos junto a cada uno.

@@ -1,15 +1,18 @@
 <!doctype html>
-<html lang="es">
-<head>
+<html lang="es"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>MockData · Generador de datos ficticios para QA</title>
-<meta name="description" content="Generador gratuito de datos ficticios para QA: DNI, SSN, IBAN, teléfonos y perfiles de 10 países en 20 formatos, en tu navegador y sin datos reales.">
+<meta name="description" content="Generador gratuito de datos ficticios para QA: DNI, SSN, IBAN, teléfonos y perfiles de 14 países en 20 formatos, en tu navegador y sin datos reales.">
 <meta name="author" content="Nando Muñoz">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#f3f0e8" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#121318" media="(prefers-color-scheme: dark)">
 <link rel="canonical" href="https://nandomunoz.com/mockdata/">
+<link rel="alternate" hreflang="es" href="https://nandomunoz.com/mockdata/">
+<link rel="alternate" hreflang="en" href="https://nandomunoz.com/mockdata/?lang=en">
+<link rel="alternate" hreflang="ar" href="https://nandomunoz.com/mockdata/?lang=ar">
+<link rel="alternate" hreflang="x-default" href="https://nandomunoz.com/mockdata/">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="assets/icon-512.png" type="image/png" sizes="512x512">
 <link rel="apple-touch-icon" href="assets/icon-180.png">
@@ -18,7 +21,7 @@
 <meta property="og:site_name" content="MockData">
 <meta property="og:locale" content="es_ES">
 <meta property="og:title" content="MockData · Generador de datos ficticios para QA">
-<meta property="og:description" content="DNI, SSN, IBAN, teléfonos y perfiles ficticios de 10 países en 20 formatos. Gratis, en tu navegador y sin datos reales.">
+<meta property="og:description" content="DNI, SSN, IBAN, teléfonos y perfiles ficticios de 14 países en 20 formatos. Gratis, en tu navegador y sin datos reales.">
 <meta property="og:url" content="https://nandomunoz.com/mockdata/">
 <meta property="og:image" content="https://nandomunoz.com/mockdata/assets/og.png">
 <meta property="og:image:type" content="image/png">
@@ -27,7 +30,7 @@
 <meta property="og:image:alt" content="MockData: generador de datos ficticios para pruebas de QA">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="MockData · Generador de datos ficticios para QA">
-<meta name="twitter:description" content="DNI, SSN, IBAN, teléfonos y perfiles ficticios de 10 países en 20 formatos.">
+<meta name="twitter:description" content="DNI, SSN, IBAN, teléfonos y perfiles ficticios de 14 países en 20 formatos.">
 <meta name="twitter:image" content="https://nandomunoz.com/mockdata/assets/og.png">
 <meta name="twitter:image:alt" content="MockData: generador de datos ficticios para pruebas de QA">
 <script type="application/ld+json">
@@ -39,7 +42,7 @@
    "@id": "https://nandomunoz.com/mockdata/#app",
    "name": "MockData",
    "url": "https://nandomunoz.com/mockdata/",
-   "description": "Generador gratuito de datos ficticios para QA: DNI, SSN, IBAN, teléfonos y perfiles de 10 países en 20 formatos, en tu navegador y sin datos reales.",
+   "description": "Generador gratuito de datos ficticios para QA: DNI, SSN, IBAN, teléfonos y perfiles de 14 países en 20 formatos, en tu navegador y sin datos reales.",
    "inLanguage": "es",
    "applicationCategory": "DeveloperApplication",
    "operatingSystem": "Cualquiera (navegador web); CLI con Node.js 20 o superior",
@@ -50,6 +53,7 @@
     "priceCurrency": "EUR"
    },
    "license": "https://www.gnu.org/licenses/agpl-3.0.html",
+   "codeRepository": "https://github.com/nandomunoz/mockdata",
    "softwareVersion": "0.3.0",
    "dateModified": "2026-12-01",
    "image": "https://nandomunoz.com/mockdata/assets/og.png",
@@ -60,7 +64,7 @@
     "url": "https://nandomunoz.com"
    },
    "featureList": [
-    "Documentos de identidad ficticios de 10 países (DNI, NIE, SSN, NINO, NHS, CURP, RUT, CPF…)",
+    "Documentos de identidad ficticios de 14 países (DNI, NIE, SSN, NINO, NHS, CURP, RUT, CPF…)",
     "Modos seguro, válido e inválido para documentos, teléfonos y cuentas",
     "Perfiles completos de personas ficticias",
     "Tablas relacionadas con claves foráneas",
@@ -88,7 +92,7 @@
      "name": "¿Qué países hay y qué cambia en cada uno?",
      "acceptedAnswer": {
       "@type": "Answer",
-      "text": "Diez: España, Estados Unidos y Reino Unido con todos los campos y documentos con dígito de control (DNI y NIE, SSN, NINO y NHS); México, Argentina, Colombia, Chile, Francia, Alemania y Brasil en nivel básico, con nombres, direcciones, teléfonos y cuentas del país y un documento con patrón siempre imposible. El país sale de tu navegador y se cambia con la bandera del buscador."
+      "text": "Catorce: España, Estados Unidos y Reino Unido con todos los campos y documentos con dígito de control (DNI y NIE, SSN, NINO y NHS); México, Argentina, Colombia, Chile, Francia, Alemania, Brasil, Arabia Saudí, Emiratos Árabes Unidos, Egipto y Marruecos en nivel básico, con nombres, direcciones, teléfonos y cuentas del país y un documento con patrón siempre imposible. En los cuatro países árabes, nombres, ciudades y calles salen en árabe. El país sale de tu navegador y se cambia con la bandera del buscador."
      }
     },
     {
@@ -154,59 +158,65 @@
 </script>
 <script>
   // Tema elegido por el usuario (si lo hay) antes de pintar; si no, se sigue al sistema.
-  try { const t = localStorage.getItem('mockdata-theme'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; } catch (e) {}
+  try { const t = localStorage.getItem('mockdata-theme'); if (t === 'light' || t === 'dark' || t === 'contrast') document.documentElement.dataset.theme = t; } catch (e) {}
 </script>
-<link rel="stylesheet" href="assets/css/site.css?v=0.11.0">
-<script type="module" src="src/ui/main.js?v=0.10.0"></script>
+<link rel="stylesheet" href="assets/css/site.css?v=0.12.1">
+<script type="module" src="src/ui/main.js?v=0.12.0"></script>
 </head>
 <body>
-<a class="skip" href="#search">Saltar al generador</a>
+<a class="skip" href="#search" data-i18n>Saltar al generador</a>
 
 <header class="top">
-  <a class="brand" href="#top" aria-label="MockData, inicio">
+  <a class="brand" href="#top" aria-label="MockData, inicio" data-i18n-attr="aria-label" data-i18n-html>
     <span class="mark" aria-hidden="true">{ }</span> MockData
   </a>
   <div class="top-right">
-    <nav class="top-nav" id="top-nav" aria-label="Principal">
-      <a href="#how">Cómo funciona</a>
-      <a href="#faq">Preguntas</a>
+    <nav class="top-nav" id="top-nav" aria-label="Principal" data-i18n-attr="aria-label">
+      <a href="#how" data-i18n>Cómo funciona</a>
+      <a href="#faq" data-i18n>Preguntas</a>
     </nav>
-    <button type="button" class="theme-btn" id="theme-btn" aria-label="Cambiar entre tema claro y oscuro" title="Tema claro / oscuro"><svg class="sun" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg><svg class="moon" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5Z"/></svg></button>
-    <button type="button" class="theme-btn nav-toggle" id="nav-toggle" aria-label="Menú" aria-expanded="false" aria-controls="top-nav"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
-    <button type="button" class="theme-btn" id="config-btn" aria-label="Configuración de la tabla de datos" aria-controls="panel-tabla" title="Configuración"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></svg></button>
+    <label class="visually-hidden" for="lang-select" data-i18n>Idioma</label>
+    <select id="lang-select" class="lang-select" title="Idioma · Language · اللغة">
+      <option value="es" lang="es" title="Español">ES</option>
+      <option value="en" lang="en" title="English">EN</option>
+      <option value="ar" lang="ar" title="العربية">AR</option>
+    </select>
+    <button type="button" class="theme-btn" id="theme-btn" aria-label="Tema: claro. Cambiar a oscuro" title="Tema: claro, oscuro o alto contraste" data-i18n-attr="title"><svg class="sun" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"></path></svg><svg class="moon" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5Z"></path></svg><svg class="contrast" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="8.5"></circle><path d="M12 3.5a8.5 8.5 0 0 1 0 17Z" fill="currentColor"></path></svg></button>
+    <button type="button" class="theme-btn nav-toggle" id="nav-toggle" aria-label="Menú" aria-expanded="false" aria-controls="top-nav" data-i18n-attr="aria-label"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"></path></svg></button>
+    <button type="button" class="theme-btn" id="config-btn" aria-label="Configuración de la tabla de datos" aria-controls="panel-tabla" title="Configuración" data-i18n-attr="aria-label title"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"></path></svg></button>
   </div>
 </header>
 
 <main id="top">
   <section class="hero">
-    <h1>MockData <span class="h1-tail">Generador de datos ficticios para QA</span></h1>
-    <p class="sub">Datos ficticios para tus pruebas de QA: copia un dato suelto, mira un perfil completo o genera tablas de personas, direcciones, cuentas y documentos de 10 países, sin usar datos reales.</p>
+    <h1 data-i18n-html>MockData <span class="h1-tail">Generador de datos ficticios para QA</span></h1>
+    <p class="sub" data-i18n>Datos ficticios para tus pruebas de QA: copia un dato suelto, mira un perfil completo o genera tablas de personas, direcciones, cuentas y documentos de 14 países, sin usar datos reales.</p>
 
-    <div class="tabs" role="tablist" aria-label="Qué quieres generar">
-      <button type="button" role="tab" class="tab" id="tab-dato" aria-selected="true" aria-controls="panel-dato">Dato</button>
-      <button type="button" role="tab" class="tab" id="tab-perfil" aria-selected="false" aria-controls="panel-perfil" tabindex="-1">Perfil</button>
+    <div class="tabs" role="tablist" aria-label="Qué quieres generar" data-i18n-attr="aria-label">
+      <button type="button" role="tab" class="tab" id="tab-dato" aria-selected="true" aria-controls="panel-dato" data-i18n>Dato</button>
+      <button type="button" role="tab" class="tab" id="tab-perfil" aria-selected="false" aria-controls="panel-perfil" tabindex="-1" data-i18n>Perfil</button>
     </div>
 
     <div class="search-row">
       <div class="search">
-        <svg class="search-ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>
-        <label class="visually-hidden" for="search">Buscar campos</label>
-        <span class="search-pill" id="search-pill" hidden><span class="search-pill-text" id="search-pill-text"></span><button type="button" class="search-pill-x" id="search-pill-x" aria-label="Quitar el campo elegido" title="Quitar"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></span>
-        <input id="search" type="text" role="combobox" aria-expanded="false" aria-controls="suggestions" aria-autocomplete="list" aria-keyshortcuts="Control+K Meta+K" autocomplete="off" spellcheck="false" placeholder="Busca un campo: dni, email, iban, sku...">
-        <button type="button" class="search-clear" id="search-clear" aria-label="Borrar búsqueda" title="Borrar búsqueda"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+        <svg class="search-ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"></circle><path d="m16 16 4.5 4.5"></path></svg>
+        <label class="visually-hidden" for="search" data-i18n>Buscar campos</label>
+        <span class="search-pill" id="search-pill" hidden><span class="search-pill-text" id="search-pill-text"></span><button type="button" class="search-pill-x" id="search-pill-x" aria-label="Quitar el campo elegido" title="Quitar" data-i18n-attr="aria-label title"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg></button></span>
+        <input id="search" type="text" role="combobox" aria-expanded="false" aria-controls="suggestions" aria-autocomplete="list" aria-keyshortcuts="Control+K Meta+K" autocomplete="off" spellcheck="false" placeholder="Busca un campo: dni, email, iban, sku..." data-i18n-attr="placeholder">
+        <button type="button" class="search-clear" id="search-clear" aria-label="Borrar búsqueda" title="Borrar búsqueda" data-i18n-attr="aria-label title"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg></button>
         <kbd class="hint" id="search-hint" aria-hidden="true">Ctrl K</kbd>
         <div class="sugg" id="sugg" hidden>
-          <ul id="suggestions" class="suggestions" role="listbox" aria-label="Campos"></ul>
+          <ul id="suggestions" class="suggestions" role="listbox" aria-label="Campos" data-i18n-attr="aria-label"></ul>
           <div class="sugg-more" id="sugg-more" hidden>↓ <span id="sugg-more-n"></span></div>
           <div class="sugg-foot">
             <span id="sugg-count"></span>
-            <span class="keys"><kbd>↑</kbd><kbd>↓</kbd> navegar <kbd>↵</kbd> elegir <kbd>Esc</kbd> cerrar</span>
+            <span class="keys" data-i18n-html><kbd>↑</kbd><kbd>↓</kbd> navegar <kbd>↵</kbd> elegir <kbd>Esc</kbd> cerrar</span>
           </div>
         </div>
       </div>
-      <button type="button" class="country-btn" id="country-btn" aria-haspopup="dialog" title="Cambiar de país">
+      <button type="button" class="country-btn" id="country-btn" aria-haspopup="dialog" title="Cambiar de país" data-i18n-attr="title">
         <span class="c-flag" id="c-flag" aria-hidden="true"></span>
-        <span class="visually-hidden">País: </span><span class="c-name" id="c-name"></span>
+        <span class="visually-hidden" data-i18n>País: </span><span class="c-name" id="c-name"></span>
       </button>
     </div>
 
@@ -216,23 +226,23 @@
       </div>
       <div class="q-row">
         <div class="q-field">
-          <button type="button" class="q-copy" id="q-copy" title="Copiar al portapapeles">
-            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M15 9V5.5A1.5 1.5 0 0 0 13.5 4h-8A1.5 1.5 0 0 0 4 5.5v8A1.5 1.5 0 0 0 5.5 15H9"/></svg>
+          <button type="button" class="q-copy" id="q-copy" title="Copiar al portapapeles" data-i18n-attr="title">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"></rect><path d="M15 9V5.5A1.5 1.5 0 0 0 13.5 4h-8A1.5 1.5 0 0 0 4 5.5v8A1.5 1.5 0 0 0 5.5 15H9"></path></svg>
             <span id="q-copy-text">Copiar</span>
             <span class="q-sep" aria-hidden="true">|</span>
             <span class="q-cc" id="q-copy-country"></span>
           </button>
           <div aria-live="polite">
-            <button type="button" class="q-value" id="q-value" title="Clic para copiar"></button>
+            <button type="button" class="q-value" id="q-value" title="Clic para copiar" data-i18n-attr="title"></button>
           </div>
         </div>
         <div class="q-side">
-          <button type="button" class="q-btn" id="q-again" title="Generar otro valor"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.5-4.2L4 9"/><path d="M4 4v5h5"/><path d="M4 13a8 8 0 0 0 14.5 4.2L20 15"/><path d="M20 20v-5h-5"/></svg><span>Otro valor</span></button>
+          <button type="button" class="q-btn" id="q-again" title="Generar otro valor" data-i18n-attr="title"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.5-4.2L4 9"></path><path d="M4 4v5h5"></path><path d="M4 13a8 8 0 0 0 14.5 4.2L20 15"></path><path d="M20 20v-5h-5"></path></svg><span data-i18n>Otro valor</span></button>
         </div>
       </div>
       <p class="q-hint" id="q-hint"></p>
-      <nav class="quick-picks" id="quick-picks" aria-label="Campos frecuentes">
-        <p class="picks-title">Campos frecuentes</p>
+      <nav class="quick-picks" id="quick-picks" aria-label="Campos frecuentes" data-i18n-attr="aria-label">
+        <p class="picks-title" data-i18n>Campos frecuentes</p>
         <div class="picks" id="picks"></div>
       </nav>
     </section>
@@ -246,31 +256,34 @@
             <p class="p-sub" data-r="sub"></p>
           </div>
           <div class="p-actions">
-            <button type="button" class="ibtn" data-act="export" aria-label="Copiar o descargar en otro formato" data-tip="Exportar" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg></button>
-            <button type="button" class="ibtn primary" data-act="copy" aria-label="Copiar JSON" data-tip="Copiar JSON"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M15 9V5.5A1.5 1.5 0 0 0 13.5 4h-8A1.5 1.5 0 0 0 4 5.5v8A1.5 1.5 0 0 0 5.5 15H9"/></svg></button>
-            <button type="button" class="ibtn" data-act="again" aria-label="Otro perfil" data-tip="Otro perfil"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.5-4.2L4 9"/><path d="M4 4v5h5"/><path d="M4 13a8 8 0 0 0 14.5 4.2L20 15"/><path d="M20 20v-5h-5"/></svg></button>
+            <button type="button" class="ibtn" data-act="export" aria-label="Copiar o descargar en otro formato" data-tip="Exportar" aria-haspopup="menu" aria-expanded="false" data-i18n-attr="aria-label data-tip"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"></path></svg></button>
+            <button type="button" class="ibtn primary" data-act="copy" aria-label="Copiar JSON" data-tip="Copiar JSON" data-i18n-attr="aria-label data-tip"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"></rect><path d="M15 9V5.5A1.5 1.5 0 0 0 13.5 4h-8A1.5 1.5 0 0 0 4 5.5v8A1.5 1.5 0 0 0 5.5 15H9"></path></svg></button>
+            <button type="button" class="ibtn" data-act="again" aria-label="Otro perfil" data-tip="Otro perfil" data-i18n-attr="aria-label data-tip"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.5-4.2L4 9"></path><path d="M4 4v5h5"></path><path d="M4 13a8 8 0 0 0 14.5 4.2L20 15"></path><path d="M20 20v-5h-5"></path></svg></button>
           </div>
         </div>
-        <nav class="p-index" data-r="index" aria-label="Categorías"></nav>
+        <nav class="p-index" data-r="index" aria-label="Categorías" data-i18n-attr="aria-label"></nav>
         <div data-r="rel"></div>
         <div class="p-body" data-r="body"></div>
         <p class="p-empty" data-r="empty" hidden>Ningún dato coincide.</p>
-      <p class="p-status">Pulsa cualquier dato para copiarlo. El buscador de arriba filtra el perfil.</p>
+      <p class="p-status" data-i18n>Pulsa cualquier dato para copiarlo. El buscador de arriba filtra el perfil.</p>
     </section>
   </section>
 
 
   <section class="table-sec" id="tabla" aria-labelledby="tabla-title">
-    <h2 id="tabla-title">Tabla de datos</h2>
-    <p class="lede">Elige campos, país y formato. Copia o descarga un registro, un lote o todo en 20 formatos; la misma semilla da los mismos datos, también en la terminal.</p>
+    <div class="table-head">
+      <h2 id="tabla-title" data-i18n>Tabla de datos</h2>
+      <button type="button" class="tour-btn" id="tour-btn" aria-haspopup="dialog"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.2-2.4 3.8"/><path d="M12 17.2h.01"/></svg><span data-i18n>Guía paso a paso</span></button>
+    </div>
+    <p class="lede" data-i18n>Elige campos, país y formato. Copia o descarga un registro, un lote o todo en 20 formatos; la misma semilla da los mismos datos, también en la terminal.</p>
   <div class="dataset" id="panel-tabla">
-      <div class="presets" role="group" aria-label="Plantillas">
-        <span class="presets-label">Plantillas</span>
+      <div class="presets" role="group" aria-label="Plantillas" data-i18n-attr="aria-label">
+        <span class="presets-label" data-i18n>Plantillas</span>
         <span id="preset-pills" class="chips"></span>
-        <button type="button" class="reset-link" id="preset-reset"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.3-5.6L4 8.7"/><path d="M4 4v4.7h4.7"/></svg> Restablecer</button>
+        <button type="button" class="reset-link" id="preset-reset"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.3-5.6L4 8.7"></path><path d="M4 4v4.7h4.7"></path></svg> <span data-i18n>Restablecer</span></button>
       </div>
-      <div class="presets" role="group" aria-label="Perfiles relacionales">
-        <span class="presets-label">Perfiles relacionales</span>
+      <div class="presets" role="group" aria-label="Perfiles relacionales" data-i18n-attr="aria-label">
+        <span class="presets-label" data-i18n>Perfiles relacionales</span>
         <span id="profile-pills" class="chips"></span>
       </div>
 
@@ -278,12 +291,12 @@
 
         <div class="settings" id="settings">
           <button type="button" class="settings-toggle" id="settings-toggle" aria-expanded="false" aria-controls="settings-body">
-            <span class="settings-toggle-text"><strong>Ajustes</strong> <span id="settings-summary"></span></span>
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+            <span class="settings-toggle-text"><strong data-i18n>Ajustes</strong> <span id="settings-summary"></span></span>
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg>
           </button>
           <div class="settings-body" id="settings-body">
           <label class="field span-all">
-            <span>País</span>
+            <span data-i18n>País</span>
             <select id="country" name="country"></select>
             <small class="help" id="country-help" hidden></small>
           </label>
@@ -294,54 +307,54 @@
               <small class="help" id="count-help">1 a 10.000</small>
             </label>
             <label class="field" id="batches-field">
-              <span>Lotes</span>
+              <span data-i18n>Lotes</span>
               <input type="number" id="batches" name="batches" min="1" max="100" value="1" inputmode="numeric" required aria-describedby="batches-help">
-              <small class="help" id="batches-help">1 a 100</small>
+              <small class="help" id="batches-help" data-i18n>1 a 100</small>
             </label>
           </div>
           <label class="field">
-            <span>Formato</span>
+            <span data-i18n>Formato</span>
             <select id="format" name="format"></select>
           </label>
           <label class="field" id="table-field" hidden>
-            <span>Tabla SQL</span>
+            <span data-i18n>Tabla SQL</span>
             <input type="text" id="table" name="table" value="datos_qa" pattern="[A-Za-z_][A-Za-z0-9_]*">
           </label>
           <fieldset class="span-all">
-            <legend>Validez de documentos y cuentas</legend>
+            <legend data-i18n>Validez de documentos y cuentas</legend>
             <div class="seg">
-              <label><input type="radio" name="validity" value="safe" checked><span>Seguros</span></label>
-              <label><input type="radio" name="validity" value="valid"><span>Válidos</span></label>
-              <label><input type="radio" name="validity" value="invalid"><span>Inválidos</span></label>
+              <label><input type="radio" name="validity" value="safe" checked><span data-i18n>Seguros</span></label>
+              <label><input type="radio" name="validity" value="valid"><span data-i18n>Válidos</span></label>
+              <label><input type="radio" name="validity" value="invalid"><span data-i18n>Inválidos</span></label>
             </div>
             <small class="help" id="validity-help"></small>
           </fieldset>
           <label class="field span-all">
-            <span>Semilla</span>
+            <span data-i18n>Semilla</span>
             <div class="with-btn">
-              <input type="text" id="seed" name="seed" value="qa-demo" spellcheck="false" autocomplete="off" aria-describedby="seed-help">
-              <button type="button" class="icon-btn" id="seed-random" title="Semilla nueva: otros datos" aria-label="Semilla nueva"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><circle cx="9" cy="9" r="1" fill="currentColor"/><circle cx="15" cy="15" r="1" fill="currentColor"/><circle cx="15" cy="9" r="1" fill="currentColor"/><circle cx="9" cy="15" r="1" fill="currentColor"/></svg></button>
+              <input type="text" id="seed" name="seed" value="" spellcheck="false" autocomplete="off" aria-describedby="seed-help">
+              <button type="button" class="icon-btn" id="seed-random" title="Semilla nueva: otros datos" aria-label="Semilla nueva" data-i18n-attr="aria-label title"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"></rect><circle cx="9" cy="9" r="1" fill="currentColor"></circle><circle cx="15" cy="15" r="1" fill="currentColor"></circle><circle cx="15" cy="9" r="1" fill="currentColor"></circle><circle cx="9" cy="15" r="1" fill="currentColor"></circle></svg></button>
             </div>
-            <small class="help" id="seed-help">Misma semilla, mismos datos.</small>
+            <small class="help" id="seed-help" data-i18n>Misma semilla, mismos datos.</small>
           </label>
           <details class="more-opts span-all">
-            <summary>Más opciones</summary>
+            <summary data-i18n>Más opciones</summary>
             <div class="stack">
               <div class="field-row">
-                <label class="field"><span>Casos límite <small>%</small></span><input type="number" id="edge" min="0" max="100" value="0" inputmode="numeric"><small class="help">0 a 100</small></label>
-                <label class="field"><span>Vacíos <small>%</small></span><input type="number" id="blank" min="0" max="100" value="0" inputmode="numeric"><small class="help">0 a 100</small></label>
+                <label class="field"><span data-i18n-html>Casos límite <small>%</small></span><input type="number" id="edge" min="0" max="100" value="0" inputmode="numeric"><small class="help" data-i18n>0 a 100</small></label>
+                <label class="field"><span data-i18n-html>Vacíos <small>%</small></span><input type="number" id="blank" min="0" max="100" value="0" inputmode="numeric"><small class="help" data-i18n>0 a 100</small></label>
               </div>
-              <label class="field"><span>Tipo de caso límite</span>
+              <label class="field"><span data-i18n>Tipo de caso límite</span>
                 <select id="edge-kind"><option value="both">Límite y negativos</option><option value="boundary">Solo valores límite</option><option value="negative">Solo negativos</option></select>
               </label>
               <div class="field-row">
-                <label class="field"><span>Edad mín.</span><input type="number" id="age-min" min="0" max="120" value="18" inputmode="numeric"></label>
-                <label class="field"><span>Edad máx.</span><input type="number" id="age-max" min="0" max="120" value="85" inputmode="numeric"></label>
+                <label class="field"><span data-i18n>Edad mín.</span><input type="number" id="age-min" min="0" max="120" value="18" inputmode="numeric"></label>
+                <label class="field"><span data-i18n>Edad máx.</span><input type="number" id="age-max" min="0" max="120" value="85" inputmode="numeric"></label>
               </div>
-              <label class="field"><span>Distribución de edades</span>
+              <label class="field"><span data-i18n>Distribución de edades</span>
                 <select id="age-dist"><option value="uniform">Uniforme</option><option value="normal">Normal (centrada)</option><option value="skewed">Sesgada (más jóvenes)</option></select>
               </label>
-              <label class="check"><input type="checkbox" id="marker" checked> <span>Añadir la columna <code>synthetic: true</code></span></label>
+              <label class="check"><input type="checkbox" id="marker" checked> <span data-i18n-html>Añadir la columna <code>synthetic: true</code></span></label>
             </div>
           </details>
           </div>
@@ -349,61 +362,61 @@
 
         <div class="main-col">
           <fieldset class="fields" id="fields-box">
-            <legend id="fields-legend">Campos elegidos <small id="field-count"></small></legend>
+            <legend id="fields-legend"><span data-i18n>Campos elegidos</span> <small id="field-count"></small></legend>
             <div class="chip-groups" id="fields"></div>
           </fieldset>
 
-          <dl class="summary" id="summary" aria-label="Resumen"></dl>
+          <dl class="summary" id="summary" aria-label="Resumen" data-i18n-attr="aria-label"></dl>
 
           <div class="out" id="out">
             <div class="out-head">
-              <span class="file" id="filename" title="Nombre del fichero que se descarga">mockdata.json</span>
-              <div class="view-seg" role="group" aria-label="Vista">
-                <button type="button" id="view-text" aria-pressed="true">Texto</button>
-                <button type="button" id="view-table" aria-pressed="false">Tabla</button>
+              <span class="file" id="filename" title="Nombre del fichero que se descarga" data-i18n-attr="title">mockdata.json</span>
+              <div class="view-seg" role="group" aria-label="Vista" data-i18n-attr="aria-label">
+                <button type="button" id="view-text" aria-pressed="true" data-i18n>Texto</button>
+                <button type="button" id="view-table" aria-pressed="false" data-i18n>Tabla</button>
               </div>
-              <button type="button" class="ibtn dark" id="regen" aria-label="Generar otros datos (semilla nueva)" data-tip="Otros datos"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.5-4.2L4 9"/><path d="M4 4v5h5"/><path d="M4 13a8 8 0 0 0 14.5 4.2L20 15"/><path d="M20 20v-5h-5"/></svg></button>
+              <button type="button" class="ibtn dark" id="regen" aria-label="Generar otros datos (semilla nueva)" data-tip="Otros datos" data-i18n-attr="aria-label data-tip"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.5-4.2L4 9"></path><path d="M4 4v5h5"></path><path d="M4 13a8 8 0 0 0 14.5 4.2L20 15"></path><path d="M20 20v-5h-5"></path></svg></button>
               <div class="out-actions">
                 <span class="split-btn">
-                  <button type="button" class="btn primary" id="copy"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M15 9V5.5A1.5 1.5 0 0 0 13.5 4h-8A1.5 1.5 0 0 0 4 5.5v8A1.5 1.5 0 0 0 5.5 15H9"/></svg><span>Copiar</span></button>
-                  <button type="button" class="btn primary caret" id="copy-more" aria-label="Copiar en otro formato" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg></button>
+                  <button type="button" class="btn primary" id="copy"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"></rect><path d="M15 9V5.5A1.5 1.5 0 0 0 13.5 4h-8A1.5 1.5 0 0 0 4 5.5v8A1.5 1.5 0 0 0 5.5 15H9"></path></svg><span data-i18n>Copiar</span></button>
+                  <button type="button" class="btn primary caret" id="copy-more" aria-label="Copiar en otro formato" aria-haspopup="menu" aria-expanded="false" data-i18n-attr="aria-label"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7 10 5 5 5-5"></path></svg></button>
                 </span>
                 <span class="split-btn">
-                  <button type="button" class="btn ghost" id="download"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg><span>Descargar</span></button>
-                  <button type="button" class="btn ghost caret" id="download-more" aria-label="Descargar en otro formato" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg></button>
+                  <button type="button" class="btn ghost" id="download"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"></path></svg><span data-i18n>Descargar</span></button>
+                  <button type="button" class="btn ghost caret" id="download-more" aria-label="Descargar en otro formato" aria-haspopup="menu" aria-expanded="false" data-i18n-attr="aria-label"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7 10 5 5 5-5"></path></svg></button>
                 </span>
               </div>
               <p class="status" id="status" role="status" aria-live="polite"></p>
             </div>
-            <div class="output-wrap" id="output-wrap" tabindex="0" aria-label="Resultado">
+            <div class="output-wrap" id="output-wrap" tabindex="0" aria-label="Resultado" data-i18n-attr="aria-label">
               <pre class="gutter" id="gutter" aria-hidden="true"></pre>
               <pre class="output" id="output"></pre>
             </div>
             <div class="cards-bar" id="cards-bar" hidden>
-              <label for="card-sort">Ordenar por</label>
+              <label for="card-sort" data-i18n>Ordenar por</label>
               <select id="card-sort"></select>
-              <button type="button" class="ibtn dark" id="card-dir" aria-label="Orden ascendente" data-dir="1"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg></button>
+              <button type="button" class="ibtn dark" id="card-dir" aria-label="Orden ascendente" data-dir="1" data-i18n-attr="aria-label"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"></path></svg></button>
             </div>
             <div class="out-cards" id="out-cards" hidden></div>
             <div class="out-table" id="out-table" hidden>
               <table><thead></thead><tbody></tbody></table>
             </div>
             <div class="pager-bar" id="pager-bar" hidden>
-              <label class="visually-hidden" for="page-size">Filas por página</label>
+              <label class="visually-hidden" for="page-size" data-i18n>Filas por página</label>
               <select id="page-size"></select>
               <span class="pager-info" id="pager-info"></span>
-              <nav class="pager" id="pager" aria-label="Páginas"></nav>
+              <nav class="pager" id="pager" aria-label="Páginas" data-i18n-attr="aria-label"></nav>
             </div>
             <p class="out-note" id="out-note" hidden></p>
             <div class="out-foot">
-              <label id="batch-wrap" hidden><span>Lote</span> <select id="batch-select"></select></label>
+              <label id="batch-wrap" hidden><span data-i18n>Lote</span> <select id="batch-select"></select></label>
               <span class="spacer"></span>
               <span class="split-btn" id="all-wrap" hidden>
                 <button type="button" class="btn sm" id="download-all">Descargar todo</button>
-                <button type="button" class="btn sm caret" id="download-all-more" aria-label="Descargar todo en otro formato" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg></button>
+                <button type="button" class="btn sm caret" id="download-all-more" aria-label="Descargar todo en otro formato" aria-haspopup="menu" aria-expanded="false" data-i18n-attr="aria-label"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7 10 5 5 5-5"></path></svg></button>
               </span>
-              <button type="button" class="btn sm" id="download-config" title="Configuración para node bin/mockdata.js --config">Config CLI</button>
-              <button type="button" class="btn sm" id="copy-link" title="Crea un enlace que reproduce esta configuración y estos datos">Copiar enlace</button>
+              <button type="button" class="btn sm" id="download-config" title="Configuración para node bin/mockdata.js --config" data-i18n-attr="title" data-i18n>Config CLI</button>
+              <button type="button" class="btn sm" id="copy-link" title="Crea un enlace que reproduce esta configuración y estos datos" data-i18n-attr="title" data-i18n>Copiar enlace</button>
             </div>
           </div>
         </div>
@@ -411,92 +424,93 @@
     </div>
   </section>
 
-  <section class="band" aria-label="Privacidad">
-    <p><strong>Nada sale de tu navegador.</strong> Los datos se generan en esta página con JavaScript. Ninguna petición lleva tus elecciones ni el resultado.</p>
+  <section class="band" aria-label="Privacidad" data-i18n-attr="aria-label">
+    <p data-i18n-html><strong>Nada sale de tu navegador.</strong> Los datos se generan en esta página con JavaScript. Ninguna petición lleva tus elecciones ni el resultado.</p>
   </section>
 
 
   <section class="advantages" aria-labelledby="adv-title">
-    <h2 id="adv-title">Pensado para datos de prueba fiables</h2>
+    <h2 id="adv-title" data-i18n>Pensado para datos de prueba fiables</h2>
     <div class="grid">
-      <article><h3>Diez países</h3><p>Nombres, direcciones, códigos postales, teléfonos, monedas, cuentas y documentos siguen al país que elijas.</p></article>
-      <article><h3>Misma semilla, mismos datos</h3><p>La generación es determinista: comparte un enlace o una configuración y otra persona obtiene exactamente las mismas filas, en la web o en la terminal.</p></article>
-      <article><h3>Veinte formatos</h3><p>JSON, NDJSON, CSV (también para Excel en español), TSV, SQL con o sin CREATE TABLE, XML, YAML, Markdown, HTML, Excel, Parquet, OpenAPI, DBUnit y fixtures de JavaScript, TypeScript, Python, PHP y Ruby.</p></article>
-      <article><h3>Seguro por defecto</h3><p>En el modo «Seguros»: emails en example.com, IPs de los bloques de documentación, teléfonos reservados o imposibles y documentos con formato correcto que no pueden pertenecer a nadie.</p></article>
-      <article><h3>Tablas relacionadas</h3><p>Los perfiles generan varias tablas enlazadas (clientes, pedidos, líneas…) con claves foráneas coherentes, listas para importar.</p></article>
-      <article><h3>Casos límite</h3><p>Mete un porcentaje de valores límite y negativos, o celdas vacías, para probar validaciones y errores.</p></article>
+      <article><h3 data-i18n>Catorce países</h3><p data-i18n>Nombres, direcciones, códigos postales, teléfonos, monedas, cuentas y documentos siguen al país que elijas.</p></article>
+      <article><h3 data-i18n>Misma semilla, mismos datos</h3><p data-i18n>La generación es determinista: comparte un enlace o una configuración y otra persona obtiene exactamente las mismas filas, en la web o en la terminal.</p></article>
+      <article><h3 data-i18n>Veinte formatos</h3><p data-i18n>JSON, NDJSON, CSV (también para Excel en español), TSV, SQL con o sin CREATE TABLE, XML, YAML, Markdown, HTML, Excel, Parquet, OpenAPI, DBUnit y fixtures de JavaScript, TypeScript, Python, PHP y Ruby.</p></article>
+      <article><h3 data-i18n>Seguro por defecto</h3><p data-i18n>En el modo «Seguros»: emails en example.com, IPs de los bloques de documentación, teléfonos reservados o imposibles y documentos con formato correcto que no pueden pertenecer a nadie.</p></article>
+      <article><h3 data-i18n>Tablas relacionadas</h3><p data-i18n>Los perfiles generan varias tablas enlazadas (clientes, pedidos, líneas…) con claves foráneas coherentes, listas para importar.</p></article>
+      <article><h3 data-i18n>Casos límite</h3><p data-i18n>Mete un porcentaje de valores límite y negativos, o celdas vacías, para probar validaciones y errores.</p></article>
     </div>
   </section>
 
   <section class="how" id="how" aria-labelledby="how-title">
-    <h2 id="how-title">Cómo funciona</h2>
+    <h2 id="how-title" data-i18n>Cómo funciona</h2>
     <div class="how-grid">
       <ol class="steps">
-        <li><span class="n" aria-hidden="true">1</span><div><strong>Un dato suelto, en la pestaña Dato.</strong> Escribe en el buscador (o pulsa <kbd>Ctrl</kbd> <kbd>K</kbd>) con el nombre que uses en tu país: «dni», «cédula», «ssn» o «curp» dan el documento de identidad del país elegido. O toca uno de los campos frecuentes: el valor se copia al portapapeles al momento.</div></li>
-        <li><span class="n" aria-hidden="true">2</span><div><strong>Una persona completa, en Perfil.</strong> Todos los campos del país en una ficha coherente: nombre, email, documento, dirección, cuenta, empleo… Copia cada dato con un clic, filtra con el buscador o exporta el registro entero.</div></li>
-        <li><span class="n" aria-hidden="true">3</span><div><strong>Muchas filas, en la Tabla de datos.</strong> Parte de una plantilla o de un perfil relacional (clientes → pedidos → líneas), elige país, filas y formato, y decide si los documentos son seguros, válidos o inválidos. El engranaje de arriba te lleva directo a los ajustes.</div></li>
-        <li><span class="n" aria-hidden="true">4</span><div><strong>Repítelo donde quieras.</strong> Con la misma semilla salen los mismos datos: «Copiar enlace» los reproduce en otro navegador y «Config CLI» guarda la configuración para la terminal, que da exactamente los mismos bytes.</div></li>
+        <li><span class="n" aria-hidden="true">1</span><div data-i18n-html><strong>Un dato suelto, en la pestaña Dato.</strong> Escribe en el buscador (o pulsa <kbd>Ctrl</kbd> <kbd>K</kbd>) con el nombre que uses en tu país: «dni», «cédula», «ssn» o «curp» dan el documento de identidad del país elegido. O toca uno de los campos frecuentes: el valor se copia al portapapeles al momento.</div></li>
+        <li><span class="n" aria-hidden="true">2</span><div data-i18n-html><strong>Una persona completa, en Perfil.</strong> Todos los campos del país en una ficha coherente: nombre, email, documento, dirección, cuenta, empleo… Copia cada dato con un clic, filtra con el buscador o exporta el registro entero.</div></li>
+        <li><span class="n" aria-hidden="true">3</span><div data-i18n-html><strong>Muchas filas, en la Tabla de datos.</strong> Parte de una plantilla o de un perfil relacional (clientes → pedidos → líneas), elige país, filas y formato, y decide si los documentos son seguros, válidos o inválidos. El engranaje de arriba te lleva directo a los ajustes.</div></li>
+        <li><span class="n" aria-hidden="true">4</span><div data-i18n-html><strong>Repítelo donde quieras.</strong> Con la misma semilla salen los mismos datos: «Copiar enlace» los reproduce en otro navegador y «Config CLI» guarda la configuración para la terminal, que da exactamente los mismos bytes.</div></li>
       </ol>
       <div class="cli">
-        <p class="cli-head">Terminal · Node 20 o superior, sin dependencias</p>
+        <p class="cli-head" data-i18n>Terminal · Node 20 o superior, sin dependencias</p>
         <ul class="cmds">
-          <li><span class="c"># 100 clientes españoles en CSV</span><code tabindex="0">node bin/mockdata.js -c es -n 100 -f persona.nombre,persona.email,persona.documento -F csv -s qa-demo</code></li>
-          <li><span class="c"># lo mismo que configuraste en la web</span><code tabindex="0">node bin/mockdata.js --config mockdata_config.json</code></li>
-          <li><span class="c"># tienda con 3 tablas relacionadas en SQL con CREATE TABLE</span><code tabindex="0">node bin/mockdata.js -P ecommerce-us -n 1000 -F sql-ddl -o tienda.sql</code></li>
-          <li><span class="c"># 500 pagos con un 10 % de casos límite negativos, en Excel</span><code tabindex="0">node bin/mockdata.js -c us -p pagos -n 500 --edge 10 --edge-kind negative -F xlsx -o pagos.xlsx</code></li>
-          <li><span class="c"># los campos disponibles en un país</span><code tabindex="0">node bin/mockdata.js list fields --country us</code></li>
+          <li><span class="c" data-i18n># 100 clientes españoles en CSV</span><code tabindex="0" data-i18n>node bin/mockdata.js -c es -n 100 -f persona.nombre,persona.email,persona.documento -F csv -s qa-demo</code></li>
+          <li><span class="c" data-i18n># lo mismo que configuraste en la web</span><code tabindex="0" data-i18n>node bin/mockdata.js --config mockdata_config.json</code></li>
+          <li><span class="c" data-i18n># tienda con 3 tablas relacionadas en SQL con CREATE TABLE</span><code tabindex="0" data-i18n>node bin/mockdata.js -P ecommerce-us -n 1000 -F sql-ddl -o tienda.sql</code></li>
+          <li><span class="c" data-i18n># 500 pagos con un 10 % de casos límite negativos, en Excel</span><code tabindex="0" data-i18n>node bin/mockdata.js -c us -p pagos -n 500 --edge 10 --edge-kind negative -F xlsx -o pagos.xlsx</code></li>
+          <li><span class="c" data-i18n># los campos disponibles en un país</span><code tabindex="0" data-i18n>node bin/mockdata.js list fields --country us</code></li>
         </ul>
       </div>
     </div>
   </section>
 
   <section class="faq" id="faq" aria-labelledby="faq-title">
-    <h2 id="faq-title">Preguntas</h2>
-    <details class="qa"><summary>¿Los números de documento son reales?</summary><p>No. En el modo «Seguros» (el predeterminado) cada documento tiene el formato correcto pero es imposible: letra de control errónea, área 000 en el SSN, prefijo QQ en el NINO o rango 999 de pruebas en el NHS. «Válidos» calcula bien el dígito de control, para probar validaciones que lo comprueban; por casualidad un documento, un teléfono o una cuenta pueden coincidir con uno real, así que úsalos solo en entornos que no llamen, envíen mensajes ni cobren. «Inválidos» falla a propósito, para pruebas negativas.</p></details>
-    <details class="qa"><summary>¿Qué países hay y qué cambia en cada uno?</summary><p>Diez: España, Estados Unidos y Reino Unido con todos los campos y documentos con dígito de control (DNI y NIE, SSN, NINO y NHS); México, Argentina, Colombia, Chile, Francia, Alemania y Brasil en nivel básico, con nombres, direcciones, teléfonos y cuentas del país y un documento con patrón siempre imposible. El país sale de tu navegador y se cambia con la bandera del buscador.</p></details>
-    <details class="qa"><summary>No encuentro mi campo. ¿Cómo se llama aquí?</summary><p>El buscador entiende el nombre que uses en tu país o en inglés: «cédula», «cni», «curp», «rut» o «national id» llevan al documento de identidad; «celular» o «mobile» al teléfono; «zip» o «postcode» al código postal; «cif», «nif», «ein» o «vat» al ID fiscal. Hay 96 campos en 11 categorías; en la Tabla de datos, «Añadir campos» los muestra todos.</p></details>
-    <details class="qa"><summary>¿Por qué salen los mismos datos al recargar?</summary><p>Porque la semilla es la misma, y es a propósito: así un fallo se puede reproducir. Para otro valor pulsa «Otro valor» en Dato, el botón de recargar en Perfil o el dado junto a la semilla en la Tabla de datos.</p></details>
-    <details class="qa"><summary>¿Cómo comparto exactamente los mismos datos?</summary><p>«Copiar enlace» crea un enlace que reproduce la configuración y los datos en otro navegador. «Config CLI» descarga un JSON para <code>node bin/mockdata.js --config</code>: con la misma semilla la terminal da los mismos bytes que la web.</p></details>
-    <details class="qa"><summary>¿Es gratis? ¿Hay límites?</summary><p>Sí, es gratis. En la web, cada lote admite hasta 10.000 filas y «Descargar todo» llega a 1.000.000 de registros, generados en segundo plano sin bloquear la página. En la terminal no hay límite: la salida va por trozos con memoria constante.</p></details>
-    <details class="qa"><summary>¿Qué pasa con mis datos?</summary><p>No se envía nada. La página genera los datos en tu navegador, no usa cookies y no hace peticiones a terceros: ni analítica, ni fuentes externas. Solo el tema y tus últimos ajustes se guardan en este navegador para recuperarlos al volver, y puedes borrarlos en «Privacidad y cookies», al pie. Como en cualquier web, el alojamiento (GitHub Pages) recibe la IP de la visita.</p></details>
-    <details class="qa"><summary>¿Hay atajos de teclado?</summary><p><kbd>Ctrl</kbd> <kbd>K</kbd> (<kbd>⌘</kbd> <kbd>K</kbd> en Mac) lleva al buscador; <kbd>↑</kbd> <kbd>↓</kbd> recorren las sugerencias, <kbd>↵</kbd> elige y <kbd>Esc</kbd> cierra; con el buscador vacío, <kbd>Retroceso</kbd> quita el campo elegido. En la ficha de una fila, <kbd>←</kbd> <kbd>→</kbd> pasan a la anterior o la siguiente.</p></details>
-    <details class="qa"><summary>¿Necesito una cuenta?</summary><p>No. No hay registro, ni instalación, ni clave de API.</p></details>
+    <h2 id="faq-title" data-i18n>Preguntas</h2>
+    <details class="qa"><summary data-i18n>¿Los números de documento son reales?</summary><p data-i18n>No. En el modo «Seguros» (el predeterminado) cada documento tiene el formato correcto pero es imposible: letra de control errónea, área 000 en el SSN, prefijo QQ en el NINO o rango 999 de pruebas en el NHS. «Válidos» calcula bien el dígito de control, para probar validaciones que lo comprueban; por casualidad un documento, un teléfono o una cuenta pueden coincidir con uno real, así que úsalos solo en entornos que no llamen, envíen mensajes ni cobren. «Inválidos» falla a propósito, para pruebas negativas.</p></details>
+    <details class="qa"><summary data-i18n>¿Qué países hay y qué cambia en cada uno?</summary><p data-i18n>Catorce: España, Estados Unidos y Reino Unido con todos los campos y documentos con dígito de control (DNI y NIE, SSN, NINO y NHS); México, Argentina, Colombia, Chile, Francia, Alemania, Brasil, Arabia Saudí, Emiratos Árabes Unidos, Egipto y Marruecos en nivel básico, con nombres, direcciones, teléfonos y cuentas del país y un documento con patrón siempre imposible. En los cuatro países árabes, nombres, ciudades y calles salen en árabe. El país sale de tu navegador y se cambia con la bandera del buscador.</p></details>
+    <details class="qa"><summary data-i18n>No encuentro mi campo. ¿Cómo se llama aquí?</summary><p data-i18n>El buscador entiende el nombre que uses en tu país o en inglés: «cédula», «cni», «curp», «rut» o «national id» llevan al documento de identidad; «celular» o «mobile» al teléfono; «zip» o «postcode» al código postal; «cif», «nif», «ein» o «vat» al ID fiscal. Hay 96 campos en 11 categorías; en la Tabla de datos, «Añadir campos» los muestra todos.</p></details>
+    <details class="qa"><summary data-i18n>¿Por qué salen los mismos datos al recargar?</summary><p data-i18n>Porque la semilla es la misma, y es a propósito: así un fallo se puede reproducir. Para otro valor pulsa «Otro valor» en Dato, el botón de recargar en Perfil o el dado junto a la semilla en la Tabla de datos.</p></details>
+    <details class="qa"><summary data-i18n>¿Cómo comparto exactamente los mismos datos?</summary><p data-i18n-html>«Copiar enlace» crea un enlace que reproduce la configuración y los datos en otro navegador. «Config CLI» descarga un JSON para <code>node bin/mockdata.js --config</code>: con la misma semilla la terminal da los mismos bytes que la web.</p></details>
+    <details class="qa"><summary data-i18n>¿Es gratis? ¿Hay límites?</summary><p data-i18n>Sí, es gratis. En la web, cada lote admite hasta 10.000 filas y «Descargar todo» llega a 1.000.000 de registros, generados en segundo plano sin bloquear la página. En la terminal no hay límite: la salida va por trozos con memoria constante.</p></details>
+    <details class="qa"><summary data-i18n>¿Qué pasa con mis datos?</summary><p data-i18n>No se envía nada. La página genera los datos en tu navegador, no usa cookies y no hace peticiones a terceros: ni analítica, ni fuentes externas. Solo el tema y tus últimos ajustes se guardan en este navegador para recuperarlos al volver, y puedes borrarlos en «Privacidad y cookies», al pie. Como en cualquier web, el alojamiento (GitHub Pages) recibe la IP de la visita.</p></details>
+    <details class="qa"><summary data-i18n>¿Hay atajos de teclado?</summary><p data-i18n-html><kbd>Ctrl</kbd> <kbd>K</kbd> (<kbd>⌘</kbd> <kbd>K</kbd> en Mac) lleva al buscador; <kbd>↑</kbd> <kbd>↓</kbd> recorren las sugerencias, <kbd>↵</kbd> elige y <kbd>Esc</kbd> cierra; con el buscador vacío, <kbd>Retroceso</kbd> quita el campo elegido. En la ficha de una fila, <kbd>←</kbd> <kbd>→</kbd> pasan a la anterior o la siguiente.</p></details>
+    <details class="qa"><summary data-i18n>¿Necesito una cuenta?</summary><p data-i18n>No. No hay registro, ni instalación, ni clave de API.</p></details>
   </section>
 </main>
 
 <footer class="foot">
   <div class="foot-brand">
-    <a class="brand" href="#top"><span class="mark" aria-hidden="true">{ }</span> MockData</a>
-    <p>Datos ficticios para QA, generados en tu navegador. Web estática, sin dependencias. Versión 0.3.0, actualizada el <time datetime="2026-12-01">1 de diciembre de 2026</time>.</p>
+    <a class="brand" href="#top" data-i18n-html><span class="mark" aria-hidden="true">{ }</span> MockData</a>
+    <p data-i18n-html>Datos ficticios para QA, generados en tu navegador. Web estática, sin dependencias. Versión 0.3.0, actualizada el <time datetime="2026-12-01">1 de diciembre de 2026</time>.</p>
   </div>
-  <nav class="foot-links" aria-label="Pie">
-    <a href="#tabla" data-open-table>Tabla de datos</a>
-    <a href="#how">Terminal</a>
-    <a href="schemas/config.schema.json">Esquema de configuración</a>
-    <button type="button" class="foot-link" data-open-dialog="legal-dialog" aria-haspopup="dialog">Aviso legal</button>
-    <button type="button" class="foot-link" data-open-dialog="privacy-dialog" aria-haspopup="dialog">Privacidad y cookies</button>
-    <button type="button" class="foot-link" data-open-dialog="license-dialog" aria-haspopup="dialog">Licencia</button>
+  <nav class="foot-links" aria-label="Pie" data-i18n-attr="aria-label">
+    <a href="#tabla" data-open-table data-i18n>Tabla de datos</a>
+    <a href="#how" data-i18n>Terminal</a>
+    <a href="https://github.com/nandomunoz/mockdata" data-i18n>Código fuente</a>
+    <a href="schemas/config.schema.json" data-i18n>Esquema de configuración</a>
+    <button type="button" class="foot-link" data-open-dialog="legal-dialog" aria-haspopup="dialog" data-i18n>Aviso legal</button>
+    <button type="button" class="foot-link" data-open-dialog="privacy-dialog" aria-haspopup="dialog" data-i18n>Privacidad y cookies</button>
+    <button type="button" class="foot-link" data-open-dialog="license-dialog" aria-haspopup="dialog" data-i18n>Licencia</button>
   </nav>
-  <p class="copyright">© 2026 <a href="https://nandomunoz.com">Nando Muñoz</a> · Software libre, <button type="button" class="foot-link" data-open-dialog="license-dialog" aria-haspopup="dialog">AGPL-3.0</button> · Hecho con <a href="https://luzds.com">LUZ</a></p>
+  <p class="copyright" data-i18n-html>© 2026 <a href="https://nandomunoz.com">Nando Muñoz</a> · Software libre, <button type="button" class="foot-link" data-open-dialog="license-dialog" aria-haspopup="dialog">AGPL-3.0</button> · Hecho con <a href="https://luzds.com">LUZ</a></p>
 </footer>
 
 <dialog class="modal legal" id="legal-dialog" aria-labelledby="legal-title">
   <div class="modal-box">
     <div class="modal-head">
-      <h2 id="legal-title">Aviso legal</h2>
-      <button type="button" class="x" data-close aria-label="Cerrar"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+      <h2 id="legal-title" data-i18n>Aviso legal</h2>
+      <button type="button" class="x" data-close aria-label="Cerrar" data-i18n-attr="aria-label"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg></button>
     </div>
     <div class="legal-body">
-      <h3>Quién publica esta página</h3>
-      <p>MockData es un proyecto personal y gratuito de Nando Muñoz, sin ánimo de lucro, sin publicidad y sin cuentas de usuario. Contacto: a través de <a href="https://nandomunoz.com">nandomunoz.com</a>.</p>
-      <h3>Para qué sirve</h3>
-      <p>Genera datos ficticios para pruebas de software. Ningún dato procede de personas reales: nombres, direcciones, teléfonos, cuentas y documentos se inventan en tu navegador.</p>
-      <h3>Uso responsable</h3>
-      <p>En el modo «Seguros» (el predeterminado) los teléfonos, documentos y cuentas tienen el formato correcto pero no pueden existir. En el modo «Válidos» pasan los controles oficiales, así que alguno puede coincidir por casualidad con uno real: úsalos solo en entornos de prueba que no llamen, envíen mensajes ni cobren, y nunca para suplantar a nadie ni para engañar a un sistema real.</p>
-      <h3>Sin garantía</h3>
-      <p>La herramienta se ofrece tal cual, sin garantía de ningún tipo. Quien la usa es responsable de cómo emplea los datos generados.</p>
-      <h3>Licencia</h3>
-      <p>El código es software libre con licencia AGPL-3.0: puedes usarlo gratis y modificarlo, y si compartes o publicas una versión modificada debes compartir su código con la misma licencia. Lo explica, en claro, <button type="button" class="foot-link" data-open-dialog="license-dialog" aria-haspopup="dialog">la página de la licencia</button>.</p>
+      <h3 data-i18n>Quién publica esta página</h3>
+      <p data-i18n-html>MockData es un proyecto personal y gratuito de Nando Muñoz, sin ánimo de lucro, sin publicidad y sin cuentas de usuario. Contacto: a través de <a href="https://nandomunoz.com">nandomunoz.com</a>.</p>
+      <h3 data-i18n>Para qué sirve</h3>
+      <p data-i18n>Genera datos ficticios para pruebas de software. Ningún dato procede de personas reales: nombres, direcciones, teléfonos, cuentas y documentos se inventan en tu navegador.</p>
+      <h3 data-i18n>Uso responsable</h3>
+      <p data-i18n>En el modo «Seguros» (el predeterminado) los teléfonos, documentos y cuentas tienen el formato correcto pero no pueden existir. En el modo «Válidos» pasan los controles oficiales, así que alguno puede coincidir por casualidad con uno real: úsalos solo en entornos de prueba que no llamen, envíen mensajes ni cobren, y nunca para suplantar a nadie ni para engañar a un sistema real.</p>
+      <h3 data-i18n>Sin garantía</h3>
+      <p data-i18n>La herramienta se ofrece tal cual, sin garantía de ningún tipo. Quien la usa es responsable de cómo emplea los datos generados.</p>
+      <h3 data-i18n>Licencia</h3>
+      <p data-i18n-html>El código es software libre con licencia AGPL-3.0: puedes usarlo gratis y modificarlo, y si compartes o publicas una versión modificada debes compartir su código con la misma licencia. Lo explica, en claro, <button type="button" class="foot-link" data-open-dialog="license-dialog" aria-haspopup="dialog">la página de la licencia</button>.</p>
     </div>
   </div>
 </dialog>
@@ -504,31 +518,32 @@
 <dialog class="modal legal" id="license-dialog" aria-labelledby="license-title">
   <div class="modal-box">
     <div class="modal-head">
-      <h2 id="license-title">Licencia</h2>
-      <button type="button" class="x" data-close aria-label="Cerrar"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+      <h2 id="license-title" data-i18n>Licencia</h2>
+      <button type="button" class="x" data-close aria-label="Cerrar" data-i18n-attr="aria-label"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg></button>
     </div>
     <div class="legal-body">
-      <p>MockData es software libre bajo la <strong>GNU Affero General Public License v3.0</strong> (AGPL-3.0). En corto: úsalo gratis para lo que quieras, y si lo cambias y lo compartes, comparte también tus cambios con la misma licencia.</p>
-      <h3>Puedes, sin pedir permiso</h3>
+      <p data-i18n-html>MockData es software libre bajo la <strong>GNU Affero General Public License v3.0</strong> (AGPL-3.0). En corto: úsalo gratis para lo que quieras, y si lo cambias y lo compartes, comparte también tus cambios con la misma licencia.</p>
+      <h3 data-i18n>Puedes, sin pedir permiso</h3>
       <ul>
-        <li>Usar la web y la terminal gratis, también en tu empresa y en proyectos comerciales.</li>
-        <li>Meter el CLI en tu CI o en tus scripts de pruebas.</li>
-        <li>Usar como quieras los datos que generas: son datos ficticios y no quedan bajo la AGPL.</li>
-        <li>Leer el código, estudiarlo y modificarlo para tu uso.</li>
+        <li data-i18n>Usar la web y la terminal gratis, también en tu empresa y en proyectos comerciales.</li>
+        <li data-i18n>Meter el CLI en tu CI o en tus scripts de pruebas.</li>
+        <li data-i18n>Usar como quieras los datos que generas: son datos ficticios y no quedan bajo la AGPL.</li>
+        <li data-i18n>Leer el código, estudiarlo y modificarlo para tu uso.</li>
       </ul>
-      <h3>Si compartes el código o una versión modificada</h3>
+      <h3 data-i18n>Si compartes el código o una versión modificada</h3>
       <ul>
-        <li>Tiene que seguir siendo AGPL-3.0, con su código fuente completo y los avisos de copyright y licencia.</li>
-        <li>Indica qué has cambiado y cuándo.</li>
-        <li>No puedes cerrarlo ni añadir condiciones que quiten estas libertades a quien lo reciba.</li>
+        <li data-i18n>Tiene que seguir siendo AGPL-3.0, con su código fuente completo y los avisos de copyright y licencia.</li>
+        <li data-i18n>Indica qué has cambiado y cuándo.</li>
+        <li data-i18n>No puedes cerrarlo ni añadir condiciones que quiten estas libertades a quien lo reciba.</li>
       </ul>
-      <h3>Si lo ofreces como servicio web (lo propio de la AGPL)</h3>
-      <p>Si modificas MockData y otras personas lo usan a través de la red, por ejemplo en tu propia web o en una herramienta interna abierta a clientes, debes ofrecerles el código fuente de tu versión. Si lo usas sin modificarlo, no tienes que hacer nada.</p>
-      <h3>Sin garantía</h3>
-      <p>Se ofrece tal cual, sin garantía de ningún tipo; el texto de la licencia lo detalla.</p>
-      <h3>Código fuente y terceros</h3>
-      <p>El código fuente completo es el que sirve esta misma página: HTML, CSS y JavaScript sin compilar ni minificar. La fuente ET Book y los ficheros de LUZ tienen licencia MIT, compatible con la AGPL; sus avisos van junto a ellos.</p>
-      <p>Esto es un resumen para orientarte; lo que vale es el <a href="LICENSE">texto completo de la licencia</a> (en inglés). Más información en <a href="https://www.gnu.org/licenses/agpl-3.0.html">gnu.org</a>.</p>
+      <h3 data-i18n>Si lo ofreces como servicio web (lo propio de la AGPL)</h3>
+      <p data-i18n>Si modificas MockData y otras personas lo usan a través de la red, por ejemplo en tu propia web o en una herramienta interna abierta a clientes, debes ofrecerles el código fuente de tu versión. Si lo usas sin modificarlo, no tienes que hacer nada.</p>
+      <h3 data-i18n>Sin garantía</h3>
+      <p data-i18n>Se ofrece tal cual, sin garantía de ningún tipo; el texto de la licencia lo detalla.</p>
+      <h3 data-i18n>Código fuente y terceros</h3>
+      <p data-i18n>El código fuente completo es el que sirve esta misma página: HTML, CSS y JavaScript sin compilar ni minificar. La fuente ET Book, los ficheros de LUZ y driver.js tienen licencia MIT, compatible con la AGPL; sus avisos van junto a ellos.</p>
+      <p data-i18n-html>Repositorio: <a href="https://github.com/nandomunoz/mockdata">github.com/nandomunoz/mockdata</a>.</p>
+      <p data-i18n-html>Esto es un resumen para orientarte; lo que vale es el <a href="LICENSE">texto completo de la licencia</a> (en inglés). Más información en <a href="https://www.gnu.org/licenses/agpl-3.0.html">gnu.org</a>.</p>
     </div>
   </div>
 </dialog>
@@ -536,22 +551,24 @@
 <dialog class="modal legal" id="privacy-dialog" aria-labelledby="privacy-title">
   <div class="modal-box">
     <div class="modal-head">
-      <h2 id="privacy-title">Privacidad y cookies</h2>
-      <button type="button" class="x" data-close aria-label="Cerrar"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+      <h2 id="privacy-title" data-i18n>Privacidad y cookies</h2>
+      <button type="button" class="x" data-close aria-label="Cerrar" data-i18n-attr="aria-label"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg></button>
     </div>
     <div class="legal-body">
-      <h3>Sin cookies y sin datos personales</h3>
-      <p>Esta página no usa cookies, ni analítica, ni recursos de terceros, y no recoge datos personales. Los datos se generan en tu navegador y no se envían a ningún servidor.</p>
-      <h3>Lo que se guarda en tu navegador</h3>
-      <p>Solo dos preferencias, en el almacenamiento local (<code>localStorage</code>) de este navegador y para que la página te las recuerde al volver:</p>
+      <h3 data-i18n>Sin cookies y sin datos personales</h3>
+      <p data-i18n>Esta página no usa cookies, ni analítica, ni recursos de terceros, y no recoge datos personales. Los datos se generan en tu navegador y no se envían a ningún servidor.</p>
+      <h3 data-i18n>Lo que se guarda en tu navegador</h3>
+      <p data-i18n-html>Solo unas preferencias, en el almacenamiento local (<code>localStorage</code>) de este navegador y para que la página te las recuerde al volver:</p>
       <ul>
-        <li><code>mockdata-theme</code>: el tema claro u oscuro, si lo eliges con el botón de la cabecera.</li>
-        <li><code>mockdata-ajustes</code>: tus últimos ajustes de la tabla de datos (país, campos, formato, semilla…).</li>
+        <li data-i18n-html><code>mockdata-theme</code>: el tema claro u oscuro, si lo eliges con el botón de la cabecera.</li>
+        <li data-i18n-html><code>mockdata-ajustes</code>: tus últimos ajustes de la tabla de datos (país, campos, formato, semilla…).</li>
+        <li data-i18n-html><code>mockdata-lang</code>: el idioma de la página, si lo eliges en la cabecera.</li>
+        <li data-i18n-html><code>mockdata-guia</code>: que ya viste la guía de la tabla de datos, para no volver a abrirla sola.</li>
       </ul>
-      <p>No caducan solas y nadie más las lee. Puedes borrarlas aquí; si vuelves a cambiar el tema o los ajustes, se guardarán de nuevo.</p>
-      <p><button type="button" class="btn sm" id="forget-settings">Olvidar mis ajustes</button></p>
-      <h3>Alojamiento</h3>
-      <p>Como cualquier web, el servicio que aloja la página (GitHub Pages) recibe la dirección IP y los datos técnicos de cada visita para servirla y protegerla. Esta página no accede a esos datos.</p>
+      <p data-i18n>No caducan solas y nadie más las lee. Puedes borrarlas aquí; si vuelves a cambiar el tema o los ajustes, se guardarán de nuevo.</p>
+      <p><button type="button" class="btn sm" id="forget-settings" data-i18n>Olvidar mis ajustes</button></p>
+      <h3 data-i18n>Alojamiento</h3>
+      <p data-i18n>Como cualquier web, el servicio que aloja la página (GitHub Pages) recibe la dirección IP y los datos técnicos de cada visita para servirla y protegerla. Esta página no accede a esos datos.</p>
     </div>
   </div>
 </dialog>
@@ -559,8 +576,8 @@
 <dialog class="modal" id="country-dialog" aria-labelledby="cd-title">
   <div class="modal-box">
     <div class="modal-head">
-      <h2 id="cd-title">Elige un país</h2>
-      <button type="button" class="x" id="cd-close" aria-label="Cerrar"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+      <h2 id="cd-title" data-i18n>Elige un país</h2>
+      <button type="button" class="x" id="cd-close" aria-label="Cerrar" data-i18n-attr="aria-label"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg></button>
     </div>
     <p class="modal-note" id="cd-note"></p>
     <div class="country-grid" id="cd-grid"></div>
@@ -570,20 +587,20 @@
 <dialog class="modal wide" id="fields-dialog" aria-labelledby="fd-title">
   <div class="modal-box flex">
     <div class="modal-head">
-      <h2 id="fd-title">Campos de la tabla</h2>
-      <button type="button" class="x" id="fd-close" aria-label="Cerrar"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+      <h2 id="fd-title" data-i18n>Campos de la tabla</h2>
+      <button type="button" class="x" id="fd-close" aria-label="Cerrar" data-i18n-attr="aria-label"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg></button>
     </div>
     <p class="modal-note" id="fd-note"></p>
     <div class="picker-tools">
-      <label class="visually-hidden" for="fd-search">Filtrar campos</label>
-      <input type="search" id="fd-search" placeholder="Filtrar: email, iban, fecha…" autocomplete="off" spellcheck="false">
-      <button type="button" class="link-btn" id="fd-all">Todos</button>
-      <button type="button" class="link-btn" id="fd-none">Ninguno</button>
+      <label class="visually-hidden" for="fd-search" data-i18n>Filtrar campos</label>
+      <input type="search" id="fd-search" placeholder="Filtrar: email, iban, fecha…" autocomplete="off" spellcheck="false" data-i18n-attr="placeholder">
+      <button type="button" class="link-btn" id="fd-all" data-i18n>Todos</button>
+      <button type="button" class="link-btn" id="fd-none" data-i18n>Ninguno</button>
     </div>
     <div class="picker-groups" id="fd-groups"></div>
     <div class="modal-foot">
       <span class="picker-count" id="fd-count"></span>
-      <button type="button" class="btn primary" id="fd-done">Listo</button>
+      <button type="button" class="btn primary" id="fd-done" data-i18n>Listo</button>
     </div>
   </div>
 </dialog>
@@ -591,12 +608,12 @@
 <dialog class="drawer record" id="drawer" aria-labelledby="d-title">
   <div class="drawer-bar">
     <div class="p-nav">
-      <button type="button" class="nav-btn" id="d-prev" aria-label="Registro anterior" title="Anterior (←)"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg></button>
+      <button type="button" class="nav-btn" id="d-prev" aria-label="Registro anterior" title="Anterior (←)" data-i18n-attr="aria-label title"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 6-6 6 6 6"></path></svg></button>
       <span id="d-pos" class="mono"></span>
-      <button type="button" class="nav-btn" id="d-next" aria-label="Registro siguiente" title="Siguiente (→)"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>
+      <button type="button" class="nav-btn" id="d-next" aria-label="Registro siguiente" title="Siguiente (→)" data-i18n-attr="aria-label title"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"></path></svg></button>
     </div>
     <span class="drawer-where" id="d-where"></span>
-    <button type="button" class="x" id="d-close" aria-label="Cerrar la ficha"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    <button type="button" class="x" id="d-close" aria-label="Cerrar la ficha" data-i18n-attr="aria-label"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg></button>
   </div>
   <div class="drawer-body">
 
@@ -607,12 +624,12 @@
             <p class="p-sub" data-r="sub"></p>
           </div>
           <div class="p-actions">
-            <button type="button" class="ibtn" data-act="export" aria-label="Copiar o descargar en otro formato" data-tip="Exportar" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg></button>
-            <button type="button" class="ibtn primary" data-act="copy" aria-label="Copiar JSON" data-tip="Copiar JSON"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M15 9V5.5A1.5 1.5 0 0 0 13.5 4h-8A1.5 1.5 0 0 0 4 5.5v8A1.5 1.5 0 0 0 5.5 15H9"/></svg></button>
+            <button type="button" class="ibtn" data-act="export" aria-label="Copiar o descargar en otro formato" data-tip="Exportar" aria-haspopup="menu" aria-expanded="false" data-i18n-attr="aria-label data-tip"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"></path></svg></button>
+            <button type="button" class="ibtn primary" data-act="copy" aria-label="Copiar JSON" data-tip="Copiar JSON" data-i18n-attr="aria-label data-tip"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"></rect><path d="M15 9V5.5A1.5 1.5 0 0 0 13.5 4h-8A1.5 1.5 0 0 0 4 5.5v8A1.5 1.5 0 0 0 5.5 15H9"></path></svg></button>
             
           </div>
         </div>
-        <nav class="p-index" data-r="index" aria-label="Categorías"></nav>
+        <nav class="p-index" data-r="index" aria-label="Categorías" data-i18n-attr="aria-label"></nav>
         <div data-r="rel"></div>
         <div class="p-body" data-r="body"></div>
         <p class="p-empty" data-r="empty" hidden>Ningún dato coincide.</p>
@@ -621,5 +638,6 @@
 
 <div class="fmt-menu" id="fmt-menu" role="menu" hidden></div>
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
-</body>
-</html>
+
+
+</body></html>

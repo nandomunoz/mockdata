@@ -7,7 +7,11 @@ import { profiles } from '../profiles/profiles.js';
 import { exporters, exporterById } from '../exporters/index.js';
 import { ConfigError, GenerationError, datasetFile, generateBatch, generateDataset, normalizeConfig } from '../core/config.js';
 import { FLAGS } from './flags.js';
+import { uniqueSeed } from '../core/seed.js';
 import { aliasText } from './aliases.js';
+import { t, countryName, applyLang, detectLang, currentLang, LANG_KEY } from './i18n.js';
+import { initReveal, flash } from './motion.js';
+import { startTour, tourSeen } from './tour.js';
 
 const $ = (id) => document.getElementById(id);
 const MAX_BATCH = 10000;
@@ -54,11 +58,7 @@ const el = (tag, props = {}, ...kids) => {
 };
 const flagEl = (id) => el('span', { class: 'flag', 'aria-hidden': 'true', html: FLAGS[id] || '' });
 const show = (v) => (v === null || v === undefined || v === '' ? '' : String(v));
-const randomSeed = () => {
-  const a = new Uint32Array(1);
-  crypto.getRandomValues(a);
-  return 'qa-' + a[0].toString(36);
-};
+const randomSeed = () => uniqueSeed(state.country);
 const hue = (s) => {
   let h = 0;
   for (const ch of String(s)) h = (h * 31 + ch.charCodeAt(0)) % 360;
@@ -73,7 +73,7 @@ const catLabel = new Map(categories.map((c) => [c.id, c.label]));
 const country = () => countryById(state.country);
 const available = (c = country()) => FIELDS.filter((f) => isAvailable(f.field, c));
 const isDocField = (id) => id === 'persona.documento' || id.startsWith('documentos.');
-const fieldTitle = (id, c = country()) => (id === 'persona.documento' ? c.docs[0].label : fieldById.get(id).label);
+const fieldTitle = (id, c = country()) => (id === 'persona.documento' ? c.docs[0].label : t(fieldById.get(id).label));
 
 // Documentos por país: lo que hace de verdad el motor en cada uno.
 const DOCS = [
@@ -129,20 +129,20 @@ let toastTimer = 0;
 const topHost = () => [...document.querySelectorAll('dialog[open]')].pop() || document.body;
 
 function toast(message, kind = 'ok') {
-  const t = $('toast');
-  if (t.parentElement !== topHost()) topHost().append(t);
-  t.dataset.kind = kind;
-  t.hidden = false;
+  const box = $('toast');
+  if (box.parentElement !== topHost()) topHost().append(box);
+  box.dataset.kind = kind;
+  box.hidden = false;
   // el texto entra cuando la región ya está visible: si llega a la vez, algunos lectores no lo anuncian
-  t.textContent = '';
-  setTimeout(() => (t.textContent = message), 60);
-  t.classList.remove('in');
-  void t.offsetWidth;
-  t.classList.add('in');
+  box.textContent = '';
+  setTimeout(() => (box.textContent = message), 60);
+  box.classList.remove('in');
+  void box.offsetWidth;
+  box.classList.add('in');
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => {
-    t.classList.remove('in');
-    setTimeout(() => (t.hidden = true), 200);
+    box.classList.remove('in');
+    setTimeout(() => (box.hidden = true), 200);
   }, kind === 'error' ? 4200 : 2400);
 }
 
@@ -199,7 +199,7 @@ function setCountry(code, { keepFields = false } = {}) {
 function renderCountry() {
   const c = country();
   $('c-flag').innerHTML = FLAGS[c.id];
-  $('c-name').textContent = c.name;
+  $('c-name').textContent = countryName(c);
 }
 
 function openCountry() {
@@ -207,14 +207,14 @@ function openCountry() {
   grid.replaceChildren();
   const d = countryById(detected.code);
   $('cd-note').textContent = detected.source === 'default'
-    ? 'Tu navegador no indica un país, así que empezamos con ' + d.name + '.'
-    : 'Detectado desde tu navegador (' + detected.source + '): ' + d.name + '.';
+    ? t('Tu navegador no indica un país, así que empezamos con {country}.', { country: countryName(d) })
+    : t('Detectado desde tu navegador ({source}): {country}.', { source: detected.source === 'idioma' ? t('idioma') : t('zona horaria'), country: countryName(d) });
   for (const c of countries) {
     const docs = DOCS.filter((x) => x.c === c.id).map((x) => x.label).join(' · ');
     const b = el('button', { type: 'button', class: 'country-opt', 'aria-pressed': String(c.id === state.country) },
       flagEl(c.id),
-      el('span', { class: 'ctext' }, el('strong', { text: c.name }), el('small', { text: docs + (c.level === 'full' ? '' : ' · nivel básico') })),
-      c.id === detected.code && detected.source !== 'default' ? el('em', { class: 'tag', text: 'Tu navegador' }) : null);
+      el('span', { class: 'ctext' }, el('strong', { text: countryName(c) }), el('small', { text: docs + (c.level === 'full' ? '' : ' · ' + t('nivel básico')) })),
+      c.id === detected.code && detected.source !== 'default' ? el('em', { class: 'tag', text: t('Tu navegador') }) : null);
     b.addEventListener('click', () => {
       setCountry(c.id);
       afterCountryChange();
@@ -238,7 +238,11 @@ function afterCountryChange() {
 }
 
 // ---------- generación puntual (dato y perfil del hero) ----------
-const seedValue = () => $('seed').value.trim() || 'qa-demo';
+const seedValue = () => {
+  // sin semilla escrita se crea una única (nunca una fija compartida por todo el mundo)
+  if (!$('seed').value.trim()) $('seed').value = uniqueSeed(state.country);
+  return $('seed').value.trim();
+};
 const validity = () => $('generator').elements.validity.value;
 
 function readAge() {
@@ -256,7 +260,7 @@ function generateOne(ids, tag) {
 }
 
 // ---------- pestaña Dato ----------
-let copyLabel = 'Copiar';
+let copyLabel = t('Copiar');
 
 function renderQuick() {
   const id = state.quick;
@@ -265,10 +269,10 @@ function renderQuick() {
     // sin campo elegido: la tarjeta invita a buscar uno o a tocar un campo frecuente
     state.quickValue = '';
     renderSearchPill();
-    $('q-label').textContent = 'Ningún campo elegido';
+    $('q-label').textContent = t('Ningún campo elegido');
     $('q-id').textContent = '';
     const v = $('q-value');
-    v.textContent = 'Busca un campo arriba o elige uno de los frecuentes';
+    v.textContent = t('Busca un campo arriba o elige uno de los frecuentes');
     v.classList.add('empty');
     v.classList.remove('long');
     $('q-hint').textContent = '';
@@ -288,21 +292,21 @@ function renderQuick() {
   state.quickValue = value;
   renderSearchPill();
   const title = fieldTitle(id);
-  $('q-label').textContent = id === 'persona.documento' ? 'Documento de identidad' : fieldById.get(id).cat.label + ' · ' + title;
+  $('q-label').textContent = id === 'persona.documento' ? t('Documento de identidad') : t(fieldById.get(id).cat.label) + ' · ' + title;
   $('q-id').textContent = id;
   const v = $('q-value');
-  v.textContent = value || '(vacío)';
+  v.textContent = value || t('(vacío)');
   v.classList.toggle('empty', !value);
   v.classList.toggle('long', value.length > 24);
-  copyLabel = 'Copiar ' + title;
+  copyLabel = t('Copiar {field}', { field: title });
   $('q-copy-text').textContent = copyLabel;
-  $('q-copy-country').replaceChildren(flagEl(state.country), document.createTextNode(' ' + country().name));
+  $('q-copy-country').replaceChildren(flagEl(state.country), document.createTextNode(' ' + countryName(country())));
   $('q-copy').classList.remove('done');
   if (!$('picks').children.length || $('picks').dataset.key !== state.country + seedValue() + validity()) {
     $('picks').dataset.key = state.country + seedValue() + validity();
     renderPicks();
-  } else $('picks').querySelectorAll('.pick').forEach((b, i) => b.setAttribute('aria-pressed', String(b.title === 'Generar ' + fieldTitle(state.quick))));
-  $('q-hint').textContent = 'Semilla «' + seedValue() + '» · valor n.º ' + (state.quickN + 1) + (isDocField(id) ? ' · documentos ' + VALIDITY_LABEL[validity()].toLowerCase() : '');
+  } else $('picks').querySelectorAll('.pick').forEach((b, i) => b.setAttribute('aria-pressed', String(b.title === t('Generar {field}', { field: fieldTitle(state.quick) }))));
+  $('q-hint').textContent = t('Semilla «{seed}» · valor n.º {n}', { seed: seedValue(), n: state.quickN + 1 }) + (isDocField(id) ? ' · ' + t('documentos {validity}', { validity: t(VALIDITY_LABEL[validity()]).toLowerCase() }) : '');
 }
 
 // Atajos bajo la tarjeta del dato: los campos que más se piden, con un valor de ejemplo.
@@ -329,7 +333,7 @@ function renderPicks() {
   $('picks').replaceChildren(...ids.map((id) => {
     const value = show(row[id]);
     return el('button', {
-      type: 'button', class: 'pick', 'aria-pressed': String(id === state.quick), title: 'Generar ' + fieldTitle(id),
+      type: 'button', class: 'pick', 'aria-pressed': String(id === state.quick), title: t('Generar {field}', { field: fieldTitle(id) }),
       onclick: async (ev) => {
         const btn = ev.currentTarget;
         state.quick = id;
@@ -342,12 +346,12 @@ function renderPicks() {
           btn.classList.add('copied');
           clearTimeout(btn.copiedTimer);
           btn.copiedTimer = setTimeout(() => btn.classList.remove('copied'), 1400);
-          toast('Copiado: ' + (state.quickValue.length > 60 ? state.quickValue.slice(0, 60) + '…' : state.quickValue));
+          toast(t('Copiado: {v}', { v: state.quickValue.length > 60 ? state.quickValue.slice(0, 60) + '…' : state.quickValue }));
         }
       },
-    }, el('span', { class: 'pick-label', text: id === 'persona.documento' ? c.docs[0].label : PICK_LABEL[id] || fieldTitle(id) }),
+    }, el('span', { class: 'pick-label', text: id === 'persona.documento' ? c.docs[0].label : PICK_LABEL[id] ? t(PICK_LABEL[id]) : fieldTitle(id) }),
       el('span', { class: 'pick-value', text: value || '—' }),
-      el('span', { class: 'pick-copied', 'aria-hidden': 'true', text: 'Copiado ✓' }));
+      el('span', { class: 'pick-copied', 'aria-hidden': 'true', text: t('Copiado ✓') }));
   }));
 }
 
@@ -356,10 +360,10 @@ async function copyQuick() {
   const txt = $('q-copy-text');
   try {
     await navigator.clipboard.writeText(state.quickValue);
-    txt.textContent = 'Copiado ✓';
+    txt.textContent = t('Copiado ✓');
     $('q-copy').classList.add('done');
     setTimeout(() => {
-      if (txt.textContent === 'Copiado ✓') {
+      if (txt.textContent === t('Copiado ✓')) {
         txt.textContent = copyLabel;
         $('q-copy').classList.remove('done');
       }
@@ -371,7 +375,7 @@ async function copyQuick() {
     const sel = getSelection();
     sel.removeAllRanges();
     sel.addRange(range);
-    toast('Pulsa Ctrl+C para copiar.', 'error');
+    toast(t('Pulsa Ctrl+C para copiar.'), 'error');
   }
 }
 
@@ -384,8 +388,8 @@ function suggestionPool() {
   const c = country();
   const all = available(c);
   return [
-    ...all.filter((f) => isDocField(f.id)).map((f) => ({ ...f, group: 'Documentos de ' + c.name })),
-    ...all.filter((f) => !isDocField(f.id)).map((f) => ({ ...f, group: f.cat.label })),
+    ...all.filter((f) => isDocField(f.id)).map((f) => ({ ...f, group: t('Documentos de {country}', { country: countryName(c) }) })),
+    ...all.filter((f) => !isDocField(f.id)).map((f) => ({ ...f, group: t(f.cat.label) })),
   ];
 }
 
@@ -396,8 +400,8 @@ function renderSuggestions() {
   matches = pool.filter((f) => !q || norm(fieldTitle(f.id) + ' ' + f.field.label + ' ' + f.id + ' ' + f.cat.label + ' ' + aliasText(f.id)).includes(q));
   active = matches.length ? 0 : -1;
   list.replaceChildren();
-  $('sugg-count').textContent = (q ? matches.length + ' de ' + pool.length : String(pool.length)) + ' campos';
-  if (!matches.length) list.append(el('li', { class: 'none', role: 'presentation', text: 'Ningún campo coincide con «' + $('search').value.trim() + '»' }));
+  $('sugg-count').textContent = q ? t('{n} de {total} campos', { n: matches.length, total: pool.length }) : t('{n} campos', { n: pool.length });
+  if (!matches.length) list.append(el('li', { class: 'none', role: 'presentation', text: t('Ningún campo coincide con «{q}»', { q: $('search').value.trim() }) }));
   let group = '';
   matches.forEach((f, i) => {
     if (f.group !== group) {
@@ -405,7 +409,7 @@ function renderSuggestions() {
       list.append(el('li', { class: 'group', role: 'presentation', text: group }));
     }
     const li = el('li', { id: optId(f), class: 'opt', role: 'option', 'aria-selected': 'false' },
-      el('span', { class: 'opt-name' }, document.createTextNode(fieldTitle(f.id)), !state.profile && state.selected.has(f.id) ? el('span', { class: 'in-table', text: 'en la tabla' }) : null),
+      el('span', { class: 'opt-name' }, document.createTextNode(fieldTitle(f.id)), !state.profile && state.selected.has(f.id) ? el('span', { class: 'in-table', text: t('en la tabla') }) : null),
       el('small', { text: f.id }));
     li.addEventListener('mousedown', (ev) => ev.preventDefault());
     li.addEventListener('mousemove', () => {
@@ -439,7 +443,7 @@ function updateMore() {
   list.querySelectorAll('[role=option]').forEach((li) => {
     if (li.offsetTop + li.offsetHeight > edge + 2) n++;
   });
-  $('sugg-more-n').textContent = n + ' más';
+  $('sugg-more-n').textContent = t('{n} más', { n });
   $('sugg-more').hidden = n === 0;
 }
 
@@ -474,7 +478,7 @@ function renderSearchPill() {
   pill.hidden = !show;
   $('search-pill').closest('.search-row').classList.toggle('has-pill', show);
   if (!show) return;
-  const text = state.quick === DEFAULT_QUICK ? country().docs[0].label : PICK_LABEL[state.quick] || fieldTitle(state.quick);
+  const text = state.quick === DEFAULT_QUICK ? country().docs[0].label : PICK_LABEL[state.quick] ? t(PICK_LABEL[state.quick]) : fieldTitle(state.quick);
   pill.title = fieldTitle(state.quick) + ' (' + state.quick + ')';
   if ($('search-pill-text').textContent !== text) {
     $('search-pill-text').textContent = text;
@@ -497,7 +501,7 @@ const PLACEHOLDER = { dato: 'Busca un campo: dni, email, iban, sku...', perfil: 
 
 function setTab(name, focus) {
   state.tab = name;
-  $('search').placeholder = PLACEHOLDER[name];
+  $('search').placeholder = t(PLACEHOLDER[name]);
   $('search').value = '';
   closeList();
   for (const n of TABS) {
@@ -517,7 +521,7 @@ function setTab(name, focus) {
 function metaOf(fields) {
   const meta = new Map();
   for (const f of fields) {
-    if (f.kind === 'gen' && f.id) meta.set(f.column, { cat: f.id.split('.')[0], label: short(f.field.label) });
+    if (f.kind === 'gen' && f.id) meta.set(f.column, { cat: f.id.split('.')[0], label: t(short(f.field.label)) });
     else meta.set(f.column, { cat: '_rel', label: f.column });
   }
   return meta;
@@ -561,9 +565,9 @@ function renderRecordInto(root, rec) {
   for (const cat of order) {
     const items = groups.get(cat);
     if (!items) continue;
-    const name = cat === '_rel' ? 'Relaciones y calculados' : catLabel.get(cat);
+    const name = cat === '_rel' ? t('Relaciones y calculados') : t(catLabel.get(cat));
     const gid = root.id + '-g-' + cat;
-    const more = el('button', { type: 'button', class: 'row-btn', 'aria-label': 'Copiar o descargar ' + name, title: 'Copiar o descargar este grupo', 'aria-haspopup': 'menu', html: ICON.dots });
+    const more = el('button', { type: 'button', class: 'row-btn', 'aria-label': t('Copiar o descargar {name}', { name }), title: t('Copiar o descargar este grupo'), 'aria-haspopup': 'menu', html: ICON.dots });
     more.addEventListener('click', () => openFormatMenu(more, {
       title: name,
       rows: () => [Object.fromEntries(items.map((it) => [it.col, row[it.col]]))],
@@ -576,12 +580,12 @@ function renderRecordInto(root, rec) {
     const entry = { group, rows: [], link: null };
     for (const it of items) {
       const value = show(row[it.col]);
-      const v = el('button', { type: 'button', class: 'p-v' + (value ? '' : ' blank'), title: 'Clic para copiar', text: value || '(vacío)' });
+      const v = el('button', { type: 'button', class: 'p-v' + (value ? '' : ' blank'), title: t('Clic para copiar'), text: value || t('(vacío)') });
       v.addEventListener('click', async () => {
         if (await writeClipboard(value)) {
           v.classList.add('done');
           setTimeout(() => v.classList.remove('done'), 1100);
-          toast('Copiado: ' + (value.length > 60 ? value.slice(0, 60) + '…' : value || '(vacío)'));
+          toast(t('Copiado: {v}', { v: value.length > 60 ? value.slice(0, 60) + '…' : value || t('(vacío)') }));
         }
       });
       const line = el('div', { class: 'p-row' }, el('span', { class: 'p-k', text: it.label }), v);
@@ -618,8 +622,8 @@ function renderPerson() {
   const row = state.person.row;
   const doc = row.documento ? ' · ' + (row.tipo_documento || c.docs[0].label) + ' ' + row.documento : '';
   profileIndex = renderRecordInto($('panel-perfil'), {
-    row, meta: state.person.meta, title: recordTitle(row, 'Perfil'),
-    sub: [document.createTextNode('Perfil ficticio · '), flagEl(c.id), document.createTextNode(' ' + c.name + doc)],
+    row, meta: state.person.meta, title: recordTitle(row, t('Perfil')),
+    sub: [document.createTextNode(t('Perfil ficticio') + ' · '), flagEl(c.id), document.createTextNode(' ' + countryName(c) + doc)],
     file: 'mockdata_' + c.id + '_perfil-' + (state.personN + 1),
   });
   filterProfile();
@@ -652,12 +656,12 @@ function recordActions(root, getRec) {
     const rec = getRec();
     if (await writeClipboard(JSON.stringify(rec.row, null, 2))) {
       flashBtn(copy);
-      toast('Registro copiado como JSON (' + Object.keys(rec.row).length + ' datos).');
+      toast(t('Registro copiado como JSON ({n} datos).', { n: Object.keys(rec.row).length }));
     }
   });
   exp.addEventListener('click', () => {
     const rec = getRec();
-    openFormatMenu(exp, { title: 'Este registro', rows: () => [rec.row], columns: Object.keys(rec.row), table: rec.table || tableName(), file: rec.file, what: 'Registro' });
+    openFormatMenu(exp, { title: t('Este registro'), rows: () => [rec.row], columns: Object.keys(rec.row), table: rec.table || tableName(), file: rec.file, what: t('Registro') });
   });
 }
 
@@ -665,18 +669,18 @@ function recordActions(root, getRec) {
 function drawerRecord() {
   const { view, index } = state.drawer;
   const isDs = Boolean(state.dataset);
-  const t = isDs ? state.plan.tables[view] : null;
+  const tb = isDs ? state.plan.tables[view] : null;
   const rows = rowsOf(view);
   const row = rows[index];
   const c = planCountry();
-  const where = isDs ? '«' + t.name + '»' : batches() > 1 ? 'lote ' + (view + 1) : 'tabla';
+  const where = isDs ? '«' + tb.name + '»' : batches() > 1 ? t('lote {n}', { n: view + 1 }) : t('tabla');
   return {
     row,
-    meta: metaOf(isDs ? t.fields : state.plan.fields),
-    title: recordTitle(row, (isDs ? t.name.charAt(0).toUpperCase() + t.name.slice(1) : 'Fila') + ' ' + (index + 1)),
-    sub: [document.createTextNode('Fila ' + (index + 1) + ' de ' + where + ' · '), flagEl(c.id), document.createTextNode(' ' + c.name)],
-    file: baseName() + (isDs ? '_' + t.name : batches() > 1 ? '_lote-' + (view + 1) : '') + '_fila-' + (index + 1),
-    table: isDs ? t.name : tableName(),
+    meta: metaOf(isDs ? tb.fields : state.plan.fields),
+    title: recordTitle(row, (isDs ? tb.name.charAt(0).toUpperCase() + tb.name.slice(1) : t('Fila')) + ' ' + (index + 1)),
+    sub: [document.createTextNode(t('Fila {n} de {where}', { n: index + 1, where }) + ' · '), flagEl(c.id), document.createTextNode(' ' + countryName(c))],
+    file: baseName() + (isDs ? '_' + tb.name : batches() > 1 ? '_lote-' + (view + 1) : '') + '_fila-' + (index + 1),
+    table: isDs ? tb.name : tableName(),
     relations: isDs ? relationsBlock(view, row) : null,
     where,
   };
@@ -699,7 +703,7 @@ function renderDrawer() {
   $('d-pos').textContent = (pos + 1) + ' / ' + fmt(order.length);
   $('d-prev').disabled = pos <= 0;
   $('d-next').disabled = pos >= order.length - 1;
-  $('d-where').textContent = state.dataset ? 'Tabla ' + rec.where : batches() > 1 ? 'Lote ' + (state.drawer.view + 1) : '';
+  $('d-where').textContent = state.dataset ? t('Tabla {where}', { where: rec.where }) : batches() > 1 ? t('Lote {n}', { n: state.drawer.view + 1 }) : '';
 }
 
 // Orden en que se ven las filas (si la tabla está ordenada por una columna y es la vista actual).
@@ -724,41 +728,41 @@ function stepDrawer(delta) {
 function relationsBlock(view, row) {
   const tables = state.plan.tables;
   const me = tables[view];
-  const summary = (t, r) => {
-    const cols = t.columns.filter((c) => c !== t.foreignKey && c !== 'synthetic' && c !== 'edge_cases' && !/^(id|uuid)$/.test(c));
-    return cols.slice(0, 3).map((c) => show(r[c])).filter(Boolean).join(' · ') || t.name;
+  const summary = (tb, r) => {
+    const cols = tb.columns.filter((c) => c !== tb.foreignKey && c !== 'synthetic' && c !== 'edge_cases' && !/^(id|uuid)$/.test(c));
+    return cols.slice(0, 3).map((c) => show(r[c])).filter(Boolean).join(' · ') || tb.name;
   };
   const groups = [];
   if (me.parent) {
-    const pi = tables.findIndex((t) => t.name === me.parent);
+    const pi = tables.findIndex((tb) => tb.name === me.parent);
     const rows = state.dataset[pi].rows;
     const index = rows.findIndex((r) => r[me.references] === row[me.foreignKey]);
-    if (index >= 0) groups.push({ title: 'Pertenece a «' + me.parent + '»', items: [{ ti: pi, r: rows[index], index }], total: 1 });
+    if (index >= 0) groups.push({ title: t('Pertenece a «{table}»', { table: me.parent }), items: [{ ti: pi, r: rows[index], index }], total: 1 });
   }
-  tables.forEach((t, ti) => {
-    if (t.parent !== me.name) return;
+  tables.forEach((tb, ti) => {
+    if (tb.parent !== me.name) return;
     const kids = [];
     state.dataset[ti].rows.forEach((r, index) => {
-      if (r[t.foreignKey] === row[t.references]) kids.push({ ti, r, index });
+      if (r[tb.foreignKey] === row[tb.references]) kids.push({ ti, r, index });
     });
-    groups.push({ title: '«' + t.name + '» de este registro', items: kids.slice(0, 12), total: kids.length, name: t.name });
+    groups.push({ title: t('«{table}» de este registro', { table: tb.name }), items: kids.slice(0, 12), total: kids.length, name: tb.name });
   });
   if (!groups.length) return null;
   const box = el('div', { class: 'p-rel' });
   for (const g of groups) {
     const list = el('div', { class: 'rel-list' });
-    if (!g.items.length) list.append(el('p', { class: 'rel-none', text: 'Sin registros relacionados.' }));
+    if (!g.items.length) list.append(el('p', { class: 'rel-none', text: t('Sin registros relacionados.') }));
     for (const it of g.items) {
-      const t = tables[it.ti];
+      const tb = tables[it.ti];
       list.append(el('button', {
-        type: 'button', class: 'rel-item', title: 'Abrir la ficha',
+        type: 'button', class: 'rel-item', title: t('Abrir la ficha'),
         onclick: () => {
           state.drawer = { view: it.ti, index: it.index };
           renderDrawer();
         },
-      }, el('span', { text: summary(t, it.r) }), el('small', { text: t.name + ' · fila ' + (it.index + 1) })));
+      }, el('span', { text: summary(tb, it.r) }), el('small', { text: tb.name + ' · ' + t('fila {n}', { n: it.index + 1 }) })));
     }
-    if (g.total > g.items.length) list.append(el('p', { class: 'rel-none', text: '… y ' + (g.total - g.items.length) + ' más en la tabla «' + g.name + '».' }));
+    if (g.total > g.items.length) list.append(el('p', { class: 'rel-none', text: t('… y {n} más en la tabla «{table}».', { n: g.total - g.items.length, table: g.name }) }));
     box.append(el('div', { class: 'p-rel-group' }, el('h3', {}, document.createTextNode(g.title + ' '), el('small', { text: '(' + g.total + ')' })), list));
   }
   return box;
@@ -777,9 +781,9 @@ function openFormatMenu(anchor, ctx) {
   const host = anchor.closest('dialog[open]') || document.body;
   if (menu.parentElement !== host) host.append(menu);
   menu.replaceChildren();
-  menu.setAttribute('aria-label', 'Exportar: ' + ctx.title);
+  menu.setAttribute('aria-label', t('Exportar: {title}', { title: ctx.title }));
   menu.append(el('div', { class: 'fmt-top' }, el('p', { class: 'fmt-title', text: ctx.title }),
-    el('button', { type: 'button', class: 'fmt-close', 'aria-label': 'Cerrar', html: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>', onclick: () => closeFormatMenu(true) })));
+    el('button', { type: 'button', class: 'fmt-close', 'aria-label': t('Cerrar'), html: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>', onclick: () => closeFormatMenu(true) })));
   for (const a of ctx.extra || []) {
     menu.append(el('button', { type: 'button', role: 'menuitem', class: 'fmt-extra', tabindex: '-1', html: a.icon || '', onclick: () => {
       closeFormatMenu(false);
@@ -787,26 +791,27 @@ function openFormatMenu(anchor, ctx) {
     } }, document.createTextNode(a.label)));
   }
   const only = ctx.only; // 'copy' | 'download' | undefined
-  menu.append(el('div', { class: 'fmt-headrow', 'aria-hidden': 'true' }, el('span', { text: 'Formato' }), el('span', { text: only === 'download' ? 'Descargar' : only === 'copy' ? 'Copiar' : 'Copiar · Descargar' })));
+  menu.append(el('div', { class: 'fmt-headrow', 'aria-hidden': 'true' }, el('span', { text: t('Formato') }), el('span', { text: only === 'download' ? t('Descargar') : only === 'copy' ? t('Copiar') : t('Copiar · Descargar') })));
   const current = $('format').value;
   for (const e of exporters) {
     if (only === 'copy' && e.binary) continue;
+    const label = t(e.label);
     const acts = el('span', { class: 'fmt-acts' });
     if (only !== 'download') {
       acts.append(el('button', {
         type: 'button', role: 'menuitem', class: 'fmt-btn', tabindex: '-1', html: ICON.copy, disabled: e.binary,
-        'aria-label': 'Copiar como ' + e.label, title: e.binary ? e.label + ' es binario: no se puede copiar' : 'Copiar como ' + e.label,
+        'aria-label': t('Copiar como {format}', { format: label }), title: e.binary ? t('{format} es binario: no se puede copiar', { format: label }) : t('Copiar como {format}', { format: label }),
         onclick: () => runFormat('copy', e),
       }));
     }
     if (only !== 'copy') {
       acts.append(el('button', {
         type: 'button', role: 'menuitem', class: 'fmt-btn', tabindex: '-1', html: ICON.down,
-        'aria-label': 'Descargar como ' + e.label, title: 'Descargar como ' + e.label,
+        'aria-label': t('Descargar como {format}', { format: label }), title: t('Descargar como {format}', { format: label }),
         onclick: () => runFormat('download', e),
       }));
     }
-    menu.append(el('div', { class: 'fmt-row' + (e.id === current ? ' current' : '') }, el('span', { class: 'fmt-name', text: e.label }), el('small', { text: '.' + e.ext }), acts));
+    menu.append(el('div', { class: 'fmt-row' + (e.id === current ? ' current' : '') }, el('span', { class: 'fmt-name', text: label }), el('small', { text: '.' + e.ext }), acts));
   }
   menu.hidden = false;
   menu.classList.toggle('sheet', isPhone());
@@ -858,13 +863,15 @@ async function runFormat(action, exp) {
   if (action === 'copy') {
     if (await writeClipboard(data)) {
       flashBtn(anchor);
-      toast(ctx.what + ' copiado en ' + exp.label + (rows.length > 1 ? ' (' + fmt(rows.length) + ' registros)' : '') + '.');
+      toast(rows.length > 1
+        ? t('{what} copiado en {format} ({n} registros).', { what: ctx.what, format: t(exp.label), n: fmt(rows.length) })
+        : t('{what} copiado en {format}.', { what: ctx.what, format: t(exp.label) }));
     }
   } else {
     const name = ctx.file + '.' + exp.ext;
     download(name, withBom(exp, data), exp.mime);
     flashBtn(anchor);
-    toast('Descargado ' + name);
+    toast(t('Descargado {name}', { name }));
   }
 }
 
@@ -877,10 +884,10 @@ const presetIds = (p) => p.fields.map((s) => (typeof s === 'string' ? s : s.id))
 
 function buildPills() {
   for (const p of presets) {
-    $('preset-pills').append(el('button', { type: 'button', class: 'pill', 'data-preset': p.id, 'aria-pressed': 'false', text: p.label, onclick: () => applyPreset(p) }));
+    $('preset-pills').append(el('button', { type: 'button', class: 'pill', 'data-preset': p.id, 'aria-pressed': 'false', text: t(p.label), onclick: () => applyPreset(p) }));
   }
   for (const p of profiles) {
-    $('profile-pills').append(el('button', { type: 'button', class: 'pill', 'data-profile': p.id, 'aria-pressed': 'false', title: p.description || '', text: p.label, onclick: () => setProfile(state.profile === p.id ? null : p.id) }));
+    $('profile-pills').append(el('button', { type: 'button', class: 'pill', 'data-profile': p.id, 'aria-pressed': 'false', title: p.description ? t(p.description) : '', text: t(p.label), onclick: () => setProfile(state.profile === p.id ? null : p.id) }));
   }
 }
 
@@ -891,7 +898,7 @@ function applyPreset(p) {
   state.chipsOpen = false;
   renderChips();
   refresh();
-  toast('Plantilla «' + p.label + '»: ' + state.selected.size + ' campos.');
+  toast(t('Plantilla «{name}»: {n} campos.', { name: t(p.label), n: state.selected.size }));
 }
 
 function setProfile(id, doRefresh = true) {
@@ -909,11 +916,11 @@ function setProfile(id, doRefresh = true) {
   }
   $('country').disabled = Boolean(p);
   $('country-help').hidden = !p;
-  if (p) $('country-help').textContent = 'El perfil fija el país. ' + (p.description || '');
+  if (p) $('country-help').textContent = t('El perfil fija el país.') + ' ' + (p.description ? t(p.description) : '');
   $('batches-field').hidden = Boolean(p);
   $('count').max = String(p ? MAX_PROFILE_ROOT : MAX_BATCH);
-  $('count-label').textContent = p ? 'Filas de la tabla principal' : 'Filas';
-  $('count-help').textContent = p ? '1 a ' + fmt(MAX_PROFILE_ROOT) : '1 a ' + fmt(MAX_BATCH);
+  $('count-label').textContent = p ? t('Filas de la tabla principal') : t('Filas');
+  $('count-help').textContent = t('1 a {max}', { max: fmt(p ? MAX_PROFILE_ROOT : MAX_BATCH) });
   if (doRefresh) {
     renderChips();
     refresh();
@@ -936,14 +943,14 @@ function renderChips() {
   syncPills();
   const legend = $('fields-legend').firstChild;
   if (state.profile) {
-    legend.textContent = 'Tablas del perfil ';
+    legend.textContent = t('Tablas del perfil') + ' ';
     if (!state.dataset) {
       $('field-count').textContent = '';
       return;
     }
     $('field-count').textContent = '(' + state.dataset.length + ')';
     const row = el('div', { class: 'chips' });
-    state.dataset.forEach((t, i) => {
+    state.dataset.forEach((tb, i) => {
       const meta = state.plan.tables[i];
       row.append(el('button', { type: 'button', class: 'chip table-chip', 'aria-pressed': String(i === state.view), onclick: () => {
         state.view = i;
@@ -951,15 +958,15 @@ function renderChips() {
         state.sort = { col: null, dir: 1 };
         renderChips();
         renderOutput();
-      } }, el('small', { text: meta.parent ? 'hija de ' + meta.parent : 'principal' }), document.createTextNode(t.name + ' · ' + fmt(t.rows.length))));
+      } }, el('small', { text: meta.parent ? t('hija de {table}', { table: meta.parent }) : t('principal') }), document.createTextNode(tb.name + ' · ' + fmt(tb.rows.length))));
     });
     box.append(row);
     return;
   }
-  legend.textContent = 'Campos elegidos ';
+  legend.textContent = t('Campos elegidos') + ' ';
   const chosen = FIELDS.filter((f) => state.selected.has(f.id));
   $('field-count').textContent = '(' + chosen.length + ')';
-  if (!chosen.length) box.append(el('p', { class: 'empty', text: 'Aún no hay campos. Añade uno o carga una plantilla.' }));
+  if (!chosen.length) box.append(el('p', { class: 'empty', text: t('Aún no hay campos. Añade uno o carga una plantilla.') }));
   // Agrupadas por categoría; con muchas, se pliegan.
   let shown = 0;
   // Solo se pliega si así se esconden al menos 5: plegar para ocultar uno no compensa.
@@ -971,22 +978,22 @@ function renderChips() {
     for (const f of list) {
       if (shown >= limit) break;
       shown++;
-      chips.append(el('button', { type: 'button', class: 'chip', 'aria-label': 'Quitar ' + fieldTitle(f.id), title: f.id + ' · pulsa para quitar', onclick: () => {
+      chips.append(el('button', { type: 'button', class: 'chip', 'aria-label': t('Quitar {field}', { field: fieldTitle(f.id) }), title: f.id + ' · ' + t('pulsa para quitar'), onclick: () => {
         state.selected.delete(f.id);
         renderChips();
         refresh();
       } }, document.createTextNode(fieldTitle(f.id)), el('span', { class: 'x-mark', 'aria-hidden': 'true', text: '×' })));
     }
-    box.append(el('div', { class: 'chip-group' }, el('span', { class: 'chip-cat', text: cat.label }), chips));
+    box.append(el('div', { class: 'chip-group' }, el('span', { class: 'chip-cat', text: t(cat.label) }), chips));
   }
   const tools = el('div', { class: 'chip-tools' });
   if (chosen.length > CHIP_LIMIT + 4) {
-    tools.append(el('button', { type: 'button', class: 'link-btn', text: state.chipsOpen ? 'Mostrar menos' : '+' + (chosen.length - CHIP_LIMIT) + ' más', 'aria-expanded': String(state.chipsOpen), onclick: () => {
+    tools.append(el('button', { type: 'button', class: 'link-btn', text: state.chipsOpen ? t('Mostrar menos') : t('+{n} más', { n: chosen.length - CHIP_LIMIT }), 'aria-expanded': String(state.chipsOpen), onclick: () => {
       state.chipsOpen = !state.chipsOpen;
       renderChips();
     } }));
   }
-  tools.append(el('button', { type: 'button', class: 'chip add', text: '+ Añadir campos', onclick: openPicker }));
+  tools.append(el('button', { type: 'button', class: 'chip add', text: t('+ Añadir campos'), onclick: openPicker }));
   box.append(tools);
 }
 
@@ -995,12 +1002,12 @@ function openPicker() {
   const groups = $('fd-groups');
   groups.replaceChildren();
   const c = country();
-  $('fd-note').textContent = available(c).length + ' campos disponibles para ' + c.name + '. Los cambios se aplican al momento.';
+  $('fd-note').textContent = t('{n} campos disponibles para {country}. Los cambios se aplican al momento.', { n: available(c).length, country: countryName(c) });
   for (const cat of categories) {
     const fields = available(c).filter((f) => f.cat === cat);
     if (!fields.length) continue;
-    const toggle = el('button', { type: 'button', class: 'link-btn', text: 'Todos' });
-    const g = el('div', { class: 'picker-group' }, el('h3', {}, document.createTextNode(cat.label), toggle));
+    const toggle = el('button', { type: 'button', class: 'link-btn', text: t('Todos') });
+    const g = el('div', { class: 'picker-group' }, el('h3', {}, document.createTextNode(t(cat.label)), toggle));
     for (const f of fields) {
       const cb = el('input', { type: 'checkbox', value: f.id });
       cb.checked = state.selected.has(f.id);
@@ -1024,7 +1031,7 @@ function openPicker() {
     groups.append(g);
   }
   $('fd-search').value = '';
-  $('fd-count').textContent = state.selected.size + ' elegidos';
+  $('fd-count').textContent = t('{n} elegidos', { n: state.selected.size });
   $('fields-dialog').showModal();
   if (!isPhone()) $('fd-search').focus();
   else $('fd-done').focus();
@@ -1051,7 +1058,7 @@ function pickerAll(on) {
 }
 let pickerTimer = 0;
 function pickerChanged() {
-  $('fd-count').textContent = state.selected.size + ' elegidos';
+  $('fd-count').textContent = t('{n} elegidos', { n: state.selected.size });
   renderChips();
   clearTimeout(pickerTimer);
   pickerTimer = setTimeout(refresh, 150);
@@ -1076,21 +1083,21 @@ function readConfig() {
   const errors = [];
   const maxRows = state.profile ? MAX_PROFILE_ROOT : MAX_BATCH;
   const count = intIn('count', 1, maxRows);
-  if (count === null) errors.push((state.profile ? 'Filas de la tabla principal' : 'Filas') + ': de 1 a ' + fmt(maxRows) + '.');
+  if (count === null) errors.push(t('{label}: de 1 a {max}.', { label: state.profile ? t('Filas de la tabla principal') : t('Filas'), max: fmt(maxRows) }));
   const nb = state.profile ? 1 : intIn('batches', 1, 100);
-  if (nb === null) errors.push('Lotes: de 1 a 100.');
-  if (count && nb && count * nb > MAX_TOTAL) errors.push('El total supera ' + fmt(MAX_TOTAL) + ' registros.');
+  if (nb === null) errors.push(t('Lotes: de 1 a 100.'));
+  if (count && nb && count * nb > MAX_TOTAL) errors.push(t('El total supera {max} registros.', { max: fmt(MAX_TOTAL) }));
   const edge = intIn('edge', 0, 100);
   const blank = intIn('blank', 0, 100);
-  if (edge === null || blank === null) errors.push('Los porcentajes van de 0 a 100.');
+  if (edge === null || blank === null) errors.push(t('Los porcentajes van de 0 a 100.'));
   const amin = intIn('age-min', 0, 120);
   const amax = intIn('age-max', 0, 120);
   if (amin === null || amax === null || amin > amax) {
-    errors.push('Revisa la edad mínima y máxima.');
+    errors.push(t('Revisa la edad mínima y máxima.'));
     $('age-min').setAttribute('aria-invalid', 'true');
     $('age-max').setAttribute('aria-invalid', 'true');
   }
-  if (!state.profile && !state.selected.size) errors.push('Elige al menos un campo, o carga una plantilla o un perfil.');
+  if (!state.profile && !state.selected.size) errors.push(t('Elige al menos un campo, o carga una plantilla o un perfil.'));
   if (errors.length) return { errors };
   const common = {
     seed: seedValue(), validity: validity(), blankRate: blank, edgeRate: edge, edgeKind: $('edge-kind').value,
@@ -1185,13 +1192,13 @@ function updateSettingsSummary() {
   const p = profiles.find((x) => x.id === state.profile);
   const n = Number($('count').value) || 0;
   const parts = [
-    p ? p.label : country().name,
-    fmt(n) + (p ? ' filas (principal)' : ' filas') + (!p && batches() > 1 ? ' × ' + batches() + ' lotes' : ''),
-    strip(currentExporter().label),
-    VALIDITY_LABEL[validity()],
-    'semilla ' + seedValue(),
+    p ? t(p.label) : countryName(country()),
+    (p ? t('{n} filas (principal)', { n: fmt(n) }) : t('{n} filas', { n: fmt(n) })) + (!p && batches() > 1 ? ' × ' + t('{n} lotes', { n: batches() }) : ''),
+    strip(t(currentExporter().label)),
+    t(VALIDITY_LABEL[validity()]),
+    t('semilla {seed}', { seed: seedValue() }),
   ];
-  if (Number($('edge').value)) parts.push($('edge').value + ' % límite');
+  if (Number($('edge').value)) parts.push(t('{n} % límite', { n: $('edge').value }));
   $('settings-summary').textContent = parts.join(' · ');
 }
 
@@ -1299,18 +1306,18 @@ const exportOptions = () => ({ columns: currentColumns(), table: state.dataset ?
 const baseName = () => 'mockdata_' + (state.profile || state.country) + '_' + seedValue().replace(/[^\w-]+/g, '-');
 const viewSuffix = () => (state.dataset ? state.plan.tables[state.view].name : batches() > 1 ? 'lote-' + (state.view + 1) : '');
 const viewFile = () => baseName() + (viewSuffix() ? '_' + viewSuffix() : '');
-const viewWhat = () => (state.dataset ? 'Tabla «' + state.plan.tables[state.view].name + '»' : batches() > 1 ? 'Lote ' + (state.view + 1) : 'Tabla');
+const viewWhat = () => (state.dataset ? t('Tabla «{table}»', { table: state.plan.tables[state.view].name }) : batches() > 1 ? t('Lote {n}', { n: state.view + 1 }) : t('Tabla'));
 
 function fillViewSelect() {
   const sel = $('batch-select');
   const n = views();
   $('batch-wrap').hidden = n < 2 || Boolean(state.dataset);
   if (!state.dataset && n > 1) {
-    sel.replaceChildren(...Array.from({ length: n }, (_, i) => el('option', { value: String(i), text: (i + 1) + ' de ' + n })));
+    sel.replaceChildren(...Array.from({ length: n }, (_, i) => el('option', { value: String(i), text: t('{n} de {total}', { n: i + 1, total: n }) })));
     sel.value = String(state.view);
   }
   $('all-wrap').hidden = n < 2;
-  $('download-all').textContent = state.dataset ? 'Descargar las ' + n + ' tablas' : 'Descargar los ' + n + ' lotes';
+  $('download-all').textContent = state.dataset ? t('Descargar las {n} tablas', { n }) : t('Descargar los {n} lotes', { n });
 }
 
 function renderOutput() {
@@ -1325,10 +1332,10 @@ function renderOutput() {
     if (exp.binary) {
       text = exporterById('json').serialize(rows, exportOptions());
       lang = 'json';
-      notes.push(exp.label + ' es binario: aquí ves JSON y «Copiar» copia JSON; «Descargar» guarda el ' + exp.label + '.');
+      notes.push(t('{format} es binario: aquí ves JSON y «Copiar» copia JSON; «Descargar» guarda el {format}.', { format: t(exp.label) }));
     } else text = exp.serialize(rows, exportOptions());
     if (text.length > OUTPUT_LIMIT) {
-      notes.push('Mostrando los primeros ' + fmt(OUTPUT_LIMIT) + ' de ' + fmt(text.length) + ' caracteres. «Copiar» y «Descargar» incluyen todo.');
+      notes.push(t('Mostrando los primeros {limit} de {total} caracteres. «Copiar» y «Descargar» incluyen todo.', { limit: fmt(OUTPUT_LIMIT), total: fmt(text.length) }));
       text = text.slice(0, OUTPUT_LIMIT) + '\n…';
     }
     paintCode(text, lang);
@@ -1342,7 +1349,7 @@ function renderOutput() {
   $('pager-bar').hidden = state.mode !== 'table';
   $('out-note').hidden = !notes.length;
   $('out-note').textContent = notes.join(' ');
-  $('copy').querySelector('span').textContent = exp.binary ? 'Copiar JSON' : 'Copiar';
+  $('copy').querySelector('span').textContent = exp.binary ? t('Copiar JSON') : t('Copiar');
   renderSummary(exp, rows);
 }
 
@@ -1444,28 +1451,28 @@ function renderPager(total, size, pages) {
   });
   const host = $('pager');
   if (isPhone()) {
-    host.replaceChildren(btn('‹', p > 0 ? p - 1 : null, 'Página anterior'), el('span', { class: 'page-now', text: (p + 1) + ' / ' + pages }), btn('›', p < pages - 1 ? p + 1 : null, 'Página siguiente'));
-    $('pager-info').textContent = (total ? fmt(p * size + 1) : '0') + '–' + fmt(Math.min(total, (p + 1) * size)) + ' de ' + fmt(total);
+    host.replaceChildren(btn('‹', p > 0 ? p - 1 : null, t('Página anterior')), el('span', { class: 'page-now', text: (p + 1) + ' / ' + pages }), btn('›', p < pages - 1 ? p + 1 : null, t('Página siguiente')));
+    $('pager-info').textContent = t('{from}–{to} de {total}', { from: total ? fmt(p * size + 1) : '0', to: fmt(Math.min(total, (p + 1) * size)), total: fmt(total) });
     return;
   }
-  host.replaceChildren(btn('«', p > 0 ? 0 : null, 'Primera página'), btn('‹', p > 0 ? p - 1 : null, 'Página anterior'));
+  host.replaceChildren(btn('«', p > 0 ? 0 : null, t('Primera página')), btn('‹', p > 0 ? p - 1 : null, t('Página anterior')));
   const from = Math.max(0, Math.min(p - 2, pages - 5));
   const to = Math.min(pages - 1, from + 4);
-  for (let i = from; i <= to; i++) host.append(btn(String(i + 1), i === p ? null : i, 'Página ' + (i + 1), i === p));
-  host.append(btn('›', p < pages - 1 ? p + 1 : null, 'Página siguiente'), btn('»', p < pages - 1 ? pages - 1 : null, 'Última página'));
-  $('pager-info').textContent = (total ? fmt(p * size + 1) : '0') + '–' + fmt(Math.min(total, (p + 1) * size)) + ' de ' + fmt(total);
+  for (let i = from; i <= to; i++) host.append(btn(String(i + 1), i === p ? null : i, t('Página {n}', { n: i + 1 }), i === p));
+  host.append(btn('›', p < pages - 1 ? p + 1 : null, t('Página siguiente')), btn('»', p < pages - 1 ? pages - 1 : null, t('Última página')));
+  $('pager-info').textContent = t('{from}–{to} de {total}', { from: total ? fmt(p * size + 1) : '0', to: fmt(Math.min(total, (p + 1) * size)), total: fmt(total) });
 }
 
 function rowMenu(button, i) {
   const row = currentRows()[i];
   openFormatMenu(button, {
-    title: 'Fila ' + (i + 1),
+    title: t('Fila {n}', { n: i + 1 }),
     rows: () => [row],
     columns: currentColumns(),
     table: exportOptions().table,
     file: viewFile() + '_fila-' + (i + 1),
-    what: 'Fila ' + (i + 1),
-    extra: [{ label: 'Ver la ficha', icon: ICON.open, run: () => openRow(i) }],
+    what: t('Fila {n}', { n: i + 1 }),
+    extra: [{ label: t('Ver la ficha'), icon: ICON.open, run: () => openRow(i) }],
   });
 }
 
@@ -1476,18 +1483,18 @@ function renderTable(rows, cols) {
   state.page = Math.min(state.page, pages - 1);
   const head = cols.map((c) => {
     const on = state.sort.col === c;
-    const b = el('button', { type: 'button', class: 'sort-btn' + (on ? ' on' + (state.sort.dir === -1 ? ' desc' : '') : ''), title: 'Ordenar por ' + c, html: ICON.sort, onclick: () => sortBy(c) });
+    const b = el('button', { type: 'button', class: 'sort-btn' + (on ? ' on' + (state.sort.dir === -1 ? ' desc' : '') : ''), title: t('Ordenar por {col}', { col: c }), html: ICON.sort, onclick: () => sortBy(c) });
     b.prepend(c);
     return el('th', { scope: 'col', 'aria-sort': on ? (state.sort.dir === 1 ? 'ascending' : 'descending') : false }, b);
   });
-  table.tHead.replaceChildren(el('tr', {}, el('th', { class: 'row-acts' }, el('span', { class: 'visually-hidden', text: 'Acciones' })), el('th', { text: '#' }), ...head));
+  table.tHead.replaceChildren(el('tr', {}, el('th', { class: 'row-acts' }, el('span', { class: 'visually-hidden', text: t('Acciones') })), el('th', { text: '#' }), ...head));
   const body = document.createDocumentFragment();
   const open = $('drawer').open && state.drawer && state.drawer.view === state.view ? state.drawer.index : -1;
   for (const [row, i] of sortedRows(rows, cols).slice(state.page * size, (state.page + 1) * size)) {
-    const more = el('button', { type: 'button', class: 'row-btn', title: 'Copiar o descargar esta fila', 'aria-label': 'Acciones de la fila ' + (i + 1), 'aria-haspopup': 'menu', html: ICON.dots });
+    const more = el('button', { type: 'button', class: 'row-btn', title: t('Copiar o descargar esta fila'), 'aria-label': t('Acciones de la fila {n}', { n: i + 1 }), 'aria-haspopup': 'menu', html: ICON.dots });
     more.addEventListener('click', () => rowMenu(more, i));
     const acts = el('td', { class: 'row-acts' },
-      el('button', { type: 'button', class: 'row-btn', title: 'Ver la ficha', 'aria-label': 'Ver la ficha de la fila ' + (i + 1), html: ICON.open, onclick: () => openRow(i) }),
+      el('button', { type: 'button', class: 'row-btn', title: t('Ver la ficha'), 'aria-label': t('Ver la ficha de la fila {n}', { n: i + 1 }), html: ICON.open, onclick: () => openRow(i) }),
       more);
     const tr = el('tr', { class: i === open ? 'current' : false }, acts, el('td', { class: 'n', text: String(i + 1) }), ...cols.map((c) => el('td', { text: show(row[c]) })));
     tr.addEventListener('click', (ev) => {
@@ -1518,7 +1525,7 @@ function cardParts(row, cols) {
   }
   if (!title) {
     const c = visible.find((x) => !looksId(x, row[x]) && show(row[x])) || visible[0];
-    title = show(row[c]) || '(vacío)';
+    title = show(row[c]) || t('(vacío)');
     used.add(c);
   }
   const subCol = SUB_COLS.find((c) => visible.includes(c) && !used.has(c) && show(row[c]));
@@ -1537,33 +1544,33 @@ function renderCards(rows, cols) {
   const sel = $('card-sort');
   const opts = ['', ...cols.filter((c) => !HIDDEN_COLS.has(c))];
   if (sel.dataset.cols !== opts.join(',')) {
-    sel.replaceChildren(...opts.map((c) => el('option', { value: c, text: c || 'Orden original' })));
+    sel.replaceChildren(...opts.map((c) => el('option', { value: c, text: c || t('Orden original') })));
     sel.dataset.cols = opts.join(',');
   }
   sel.value = state.sort.col || '';
   const dir = $('card-dir');
   dir.disabled = !state.sort.col;
   dir.classList.toggle('desc', state.sort.dir === -1);
-  dir.setAttribute('aria-label', state.sort.dir === -1 ? 'Orden descendente (cambiar)' : 'Orden ascendente (cambiar)');
+  dir.setAttribute('aria-label', state.sort.dir === -1 ? t('Orden descendente (cambiar)') : t('Orden ascendente (cambiar)'));
 
   const open = $('drawer').open && state.drawer && state.drawer.view === state.view ? state.drawer.index : -1;
   const frag = document.createDocumentFragment();
   for (const [row, i] of sortedRows(rows, cols).slice(state.page * size, (state.page + 1) * size)) {
     const p = cardParts(row, cols);
-    const more = el('button', { type: 'button', class: 'row-btn', title: 'Copiar o descargar', 'aria-label': 'Copiar o descargar la fila ' + (i + 1), 'aria-haspopup': 'menu', html: ICON.dots });
+    const more = el('button', { type: 'button', class: 'row-btn', title: t('Copiar o descargar'), 'aria-label': t('Copiar o descargar la fila {n}', { n: i + 1 }), 'aria-haspopup': 'menu', html: ICON.dots });
     more.addEventListener('click', () => rowMenu(more, i));
     const edge = typeof row.edge_cases === 'string' && row.edge_cases;
-    const card = el('article', { class: 'rcard' + (i === open ? ' current' : ''), tabindex: '0', 'aria-label': 'Fila ' + (i + 1) + ': ' + p.title },
+    const card = el('article', { class: 'rcard' + (i === open ? ' current' : ''), tabindex: '0', 'aria-label': t('Fila {n}: {title}', { n: i + 1, title: p.title }) },
       el('div', { class: 'rcard-head' },
         el('span', { class: 'rnum', text: String(i + 1) }),
         el('div', { class: 'rcard-id' }, el('strong', { class: 'rtitle', text: p.title }), p.sub ? el('span', { class: 'rsub', text: p.sub }) : null),
         more),
       p.fields.length ? el('dl', { class: 'rfields' }, ...p.fields.map((c) => el('div', { class: c === state.sort.col ? 'sorted' : false },
-        el('dt', { text: c }), el('dd', { class: show(row[c]) ? false : 'blank', text: show(row[c]) || '(vacío)' })))) : null,
+        el('dt', { text: c }), el('dd', { class: show(row[c]) ? false : 'blank', text: show(row[c]) || t('(vacío)') })))) : null,
       el('div', { class: 'rcard-foot' },
-        edge ? el('span', { class: 'redge', title: 'Casos límite en: ' + edge, text: 'caso límite' }) : null,
-        p.more ? el('span', { class: 'rmore', text: '+' + p.more + ' campos' }) : null,
-        el('span', { class: 'ropen', 'aria-hidden': 'true', text: 'Ver ficha ›' })));
+        edge ? el('span', { class: 'redge', title: t('Casos límite en: {cols}', { cols: edge }), text: t('caso límite') }) : null,
+        p.more ? el('span', { class: 'rmore', text: t('+{n} campos', { n: p.more }) }) : null,
+        el('span', { class: 'ropen', 'aria-hidden': 'true', text: t('Ver ficha ›') })));
     card.addEventListener('click', (ev) => {
       if (!ev.target.closest('button')) openRow(i);
     });
@@ -1590,15 +1597,15 @@ function renderSummary(exp, rows) {
   const c = planCountry();
   // La clase «aux» marca lo que en el móvil ya se ve en la barra de ajustes.
   const items = [
-    ['Registros', fmt(totalRows())],
-    [state.dataset ? 'Tablas' : 'Lotes', String(views()), !state.dataset && views() < 2],
-    ['Columnas', String(currentColumns().length)],
-    ['Tamaño', [sizeOf(exp.serialize(rows, exportOptions())), state.dataset ? 'esta tabla' : batches() > 1 ? 'por lote' : ''].filter(Boolean).join(' ') + ' · ' + exp.label],
-    ['País', c.name, true],
-    ['Documentos', c.level === 'full' ? VALIDITY_LABEL[cfg.validity] : 'Seguros (país básico)', true],
-    ['Casos límite', cfg.edgeRate ? cfg.edgeRate + ' %' : 'No', !cfg.edgeRate],
+    [t('Registros'), fmt(totalRows())],
+    [state.dataset ? t('Tablas') : t('Lotes'), String(views()), !state.dataset && views() < 2],
+    [t('Columnas'), String(currentColumns().length)],
+    [t('Tamaño'), [sizeOf(exp.serialize(rows, exportOptions())), state.dataset ? t('esta tabla') : batches() > 1 ? t('por lote') : ''].filter(Boolean).join(' ') + ' · ' + t(exp.label)],
+    [t('País'), countryName(c), true],
+    [t('Documentos'), c.level === 'full' ? t(VALIDITY_LABEL[cfg.validity]) : t('Seguros (país básico)'), true],
+    [t('Casos límite'), cfg.edgeRate ? cfg.edgeRate + ' %' : t('No'), !cfg.edgeRate],
   ];
-  if (cfg.blankRate) items.push(['Vacíos', cfg.blankRate + ' %']);
+  if (cfg.blankRate) items.push([t('Vacíos'), cfg.blankRate + ' %']);
   $('summary').replaceChildren(...items.map(([k, v, aux]) => el('div', { class: aux ? 'aux' : false }, el('dt', { text: k }), el('dd', { text: v }))));
 }
 
@@ -1608,7 +1615,7 @@ async function writeClipboard(text) {
     await navigator.clipboard.writeText(text);
     return true;
   } catch {
-    toast('El navegador no permitió copiar. Selecciona el texto y usa Ctrl+C.', 'error');
+    toast(t('El navegador no permitió copiar. Selecciona el texto y usa Ctrl+C.'), 'error');
     return false;
   }
 }
@@ -1641,7 +1648,7 @@ async function copyCurrent() {
   const text = e.serialize(rows, exportOptions());
   if (await writeClipboard(text)) {
     flashBtn($('copy'));
-    toast(viewWhat() + ': ' + fmt(rows.length) + ' filas copiadas en ' + e.label + '.');
+    toast(t('{what}: {n} filas copiadas en {format}.', { what: viewWhat(), n: fmt(rows.length), format: t(e.label) }));
   }
 }
 
@@ -1650,12 +1657,12 @@ function downloadCurrent() {
   const name = viewFile() + '.' + exp.ext;
   download(name, withBom(exp, exp.serialize(currentRows(), exportOptions())), exp.mime);
   flashBtn($('download'));
-  toast('Descargado ' + name);
+  toast(t('Descargado {name}', { name }));
 }
 
 function viewMenu(anchor, only) {
   openFormatMenu(anchor, {
-    title: viewWhat() + ' · ' + fmt(currentRows().length) + ' filas',
+    title: t('{what} · {n} filas', { what: viewWhat(), n: fmt(currentRows().length) }),
     rows: currentRows,
     columns: currentColumns(),
     table: exportOptions().table,
@@ -1675,13 +1682,15 @@ function downloadAll(exp = currentExporter()) {
   const id = ++jobId;
   if (!worker) worker = new Worker(new URL('./worker.js', import.meta.url), { type: 'module' });
   $('download-all').disabled = true;
-  toast('Generando ' + fmt(total) + ' registros en segundo plano…');
+  toast(t('Generando {n} registros en segundo plano…', { n: fmt(total) }));
   worker.onmessage = ({ data }) => {
     if (data.id !== jobId) return;
     $('download-all').disabled = false;
-    if (!data.ok) return toast('No se pudo generar la descarga: ' + data.message, 'error');
+    if (!data.ok) return toast(t('No se pudo generar la descarga: {error}', { error: data.message }), 'error');
     download(name, new Blob(data.parts, { type: info.mime }));
-    toast('Descargados ' + fmt(total) + ' registros en ' + exp.label + (info.ext === 'zip' ? ' (ZIP, un fichero por tabla)' : '') + '.');
+    toast(info.ext === 'zip'
+      ? t('Descargados {n} registros en {format} (ZIP, un fichero por tabla).', { n: fmt(total), format: t(exp.label) })
+      : t('Descargados {n} registros en {format}.', { n: fmt(total), format: t(exp.label) }));
   };
   worker.postMessage({ id, config: { ...state.config, format: exp.id }, bom: Boolean(exp.bom) && !state.dataset });
 }
@@ -1690,17 +1699,33 @@ function downloadConfig() {
   const name = baseName() + '_config.json';
   download(name, JSON.stringify(state.config, null, 2) + '\n', 'application/json');
   flashBtn($('download-config'));
-  toast('Configuración guardada. En la terminal: node bin/mockdata.js --config ' + name);
+  toast(t('Configuración guardada. En la terminal: {cmd}', { cmd: 'node bin/mockdata.js --config ' + name }));
 }
 
 // ---------- tema y menú ----------
+// Tema: claro → oscuro → alto contraste → claro. Sin elección guardada se sigue al sistema
+// (prefers-color-scheme y prefers-contrast: more).
+const THEMES = ['light', 'dark', 'contrast'];
+const THEME_NAME = { light: 'claro', dark: 'oscuro', contrast: 'alto contraste' };
+function currentTheme() {
+  const t = document.documentElement.dataset.theme;
+  if (THEMES.includes(t)) return t;
+  if (matchMedia('(prefers-contrast: more)').matches) return 'contrast';
+  return matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+}
+function syncThemeButton() {
+  const now = currentTheme();
+  const next = THEMES[(THEMES.indexOf(now) + 1) % THEMES.length];
+  $('theme-btn').setAttribute('aria-label', t('Tema: {now}. Cambiar a {next}', { now: t(THEME_NAME[now]), next: t(THEME_NAME[next]) }));
+}
 function toggleTheme() {
   const root = document.documentElement;
-  const dark = root.dataset.theme ? root.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
-  root.dataset.theme = dark ? 'light' : 'dark';
+  root.dataset.theme = THEMES[(THEMES.indexOf(currentTheme()) + 1) % THEMES.length];
   try {
     localStorage.setItem(THEME_KEY, root.dataset.theme);
   } catch { /* almacenamiento bloqueado */ }
+  syncThemeButton();
+  toast(t('Tema: {name}', { name: t(THEME_NAME[root.dataset.theme]) }));
 }
 
 function toggleSettings(open) {
@@ -1786,22 +1811,33 @@ function bind() {
     if (!state.quick) return;
     state.quickN++;
     renderQuick();
+    flash($('q-value'));
   });
   $('country-btn').addEventListener('click', openCountry);
   $('cd-close').addEventListener('click', () => $('country-dialog').close());
   // Aviso legal y privacidad: diálogos abiertos desde el pie
-  document.querySelectorAll('[data-open-dialog]').forEach((b) => b.addEventListener('click', () => {
+  // delegado: los textos traducidos se repintan con innerHTML y los botones de dentro se recrean
+  document.addEventListener('click', (ev) => {
+    const b = ev.target.closest('[data-open-dialog]');
+    if (!b) return;
     b.closest('dialog')?.close(); // desde el aviso legal se pasa a la licencia sin apilar diálogos
     $(b.dataset.openDialog).showModal();
-  }));
+  });
+  $('lang-select').addEventListener('change', () => {
+    setLang($('lang-select').value);
+    relabel();
+  });
+  // guía paso a paso de la tabla de datos
+  const openTour = () => startTour(() => toggleSettings(true));
+  $('tour-btn').addEventListener('click', openTour);
   document.querySelectorAll('dialog [data-close]').forEach((b) => b.addEventListener('click', () => b.closest('dialog').close()));
   $('forget-settings').addEventListener('click', () => {
     try {
-      localStorage.removeItem(THEME_KEY);
-      localStorage.removeItem(STATE_KEY);
+      for (const k of [THEME_KEY, STATE_KEY, LANG_KEY, 'mockdata-guia']) localStorage.removeItem(k);
     } catch {}
     delete document.documentElement.dataset.theme;
-    toast('Ajustes borrados de este navegador. El tema vuelve a seguir al sistema.');
+    syncThemeButton();
+    toast(t('Ajustes borrados de este navegador. El tema vuelve a seguir al sistema.'));
   });
   for (const d of ['country-dialog', 'fields-dialog', 'drawer', 'legal-dialog', 'privacy-dialog', 'license-dialog']) {
     $(d).addEventListener('click', (ev) => {
@@ -1835,7 +1871,7 @@ function bind() {
     state.chipsOpen = false;
     renderChips();
     refresh();
-    toast('Campos predeterminados.');
+    toast(t('Campos predeterminados.'));
   });
   $('country').addEventListener('change', () => {
     setCountry($('country').value);
@@ -1854,7 +1890,7 @@ function bind() {
     renderPerson();
   });
   for (const r of $('generator').elements.validity) r.addEventListener('change', () => {
-    $('validity-help').textContent = VALIDITY_HELP[validity()];
+    $('validity-help').textContent = t(VALIDITY_HELP[validity()]);
     refresh();
     renderQuick();
     renderPerson();
@@ -1866,7 +1902,7 @@ function bind() {
     refresh();
     renderQuick();
     renderPerson();
-    toast('Semilla nueva: ' + $('seed').value);
+    toast(t('Semilla nueva: {seed}', { seed: $('seed').value }));
   };
   $('seed-random').addEventListener('click', newSeed);
   $('regen').addEventListener('click', newSeed);
@@ -1907,7 +1943,7 @@ function bind() {
   $('download-more').addEventListener('click', () => viewMenu($('download-more'), 'download'));
   $('download-all').addEventListener('click', () => downloadAll());
   $('download-all-more').addEventListener('click', () => openFormatMenu($('download-all-more'), {
-    title: 'Todo · ' + fmt(totalRows()) + ' registros',
+    title: t('Todo · {n} registros', { n: fmt(totalRows()) }),
     only: 'download',
     run: (action, exp) => downloadAll(exp),
   }));
@@ -1915,7 +1951,7 @@ function bind() {
   $('copy-link').addEventListener('click', async () => {
     if (await writeClipboard(shareUrl())) {
       flashBtn($('copy-link'));
-      toast('Enlace copiado: reproduce esta configuración y estos mismos datos.');
+      toast(t('Enlace copiado: reproduce esta configuración y estos mismos datos.'));
     }
   });
 
@@ -1958,12 +1994,15 @@ function bind() {
   $('fd-none').addEventListener('click', () => pickerAll(false));
 
   $('theme-btn').addEventListener('click', toggleTheme);
+  syncThemeButton();
   $('nav-toggle').addEventListener('click', () => toggleNav());
   $('settings-toggle').addEventListener('click', () => toggleSettings());
   // engranaje de la cabecera: lleva a la tabla de datos con sus ajustes abiertos
   $('config-btn').addEventListener('click', () => {
     toggleNav(false);
     toggleSettings(true);
+    // la primera vez, el engranaje abre la guía; después solo lleva a los ajustes
+    if (!tourSeen()) return openTour();
     $('tabla').scrollIntoView({ behavior: 'smooth', block: 'start' });
   });
   document.querySelectorAll('a[data-open-table]').forEach((a) => a.addEventListener('click', (ev) => {
@@ -1978,11 +2017,11 @@ function bind() {
   // Copiar los comandos de la terminal.
   document.querySelectorAll('.cmds li').forEach((li) => {
     const code = li.querySelector('code');
-    const b = el('button', { type: 'button', class: 'row-btn cmd-copy', 'aria-label': 'Copiar el comando', title: 'Copiar', html: ICON.copy });
+    const b = el('button', { type: 'button', class: 'row-btn cmd-copy', 'aria-label': t('Copiar el comando'), title: t('Copiar'), html: ICON.copy });
     b.addEventListener('click', async () => {
       if (await writeClipboard(code.textContent)) {
         flashBtn(b);
-        toast('Comando copiado.');
+        toast(t('Comando copiado.'));
       }
     });
     li.append(b);
@@ -1997,28 +2036,86 @@ function setMode(mode) {
 }
 
 // ---------- arranque ----------
+function fillSelects() {
+  const keep = { country: $('country').value, format: $('format').value, page: $('page-size').value };
+  $('country').replaceChildren(...countries.map((c) => el('option', { value: c.id, text: countryName(c) })));
+  $('format').replaceChildren(...exporters.map((e) => el('option', { value: e.id, text: t(e.label) })));
+  $('page-size').replaceChildren(...PAGE_SIZES.map((n) => el('option', { value: String(n), text: t('{n} por página', { n }) })));
+  if (keep.country) $('country').value = keep.country;
+  if (keep.format) $('format').value = keep.format;
+  $('page-size').value = keep.page || '50';
+}
+
+// Cambio de idioma: textos marcados en el HTML (applyLang) y todo lo que pinta el JavaScript.
+function setLang(lang, { save = true } = {}) {
+  applyLang(lang);
+  $('lang-select').value = currentLang();
+  document.title = t('MockData · Generador de datos ficticios para QA');
+  if (save) {
+    try {
+      localStorage.setItem(LANG_KEY, currentLang());
+    } catch { /* sin almacenamiento */ }
+    const url = new URL(location.href);
+    if (currentLang() === 'es') url.searchParams.delete('lang');
+    else url.searchParams.set('lang', currentLang());
+    history.replaceState(null, '', url);
+  }
+}
+function rowsLabels() {
+  $('count-label').textContent = state.profile ? t('Filas de la tabla principal') : t('Filas');
+  $('count-help').textContent = t('1 a {max}', { max: fmt(state.profile ? MAX_PROFILE_ROOT : MAX_BATCH) });
+}
+function relabel() {
+  fillSelects();
+  for (const p of presets) {
+    const b = document.querySelector('[data-preset="' + p.id + '"]');
+    if (b) b.textContent = t(p.label);
+  }
+  for (const p of profiles) {
+    const b = document.querySelector('[data-profile="' + p.id + '"]');
+    if (b) {
+      b.textContent = t(p.label);
+      b.title = p.description ? t(p.description) : '';
+    }
+  }
+  $('picks').dataset.key = ''; // fuerza a repintar las tarjetas con los nombres nuevos
+  setCountry(state.country, { keepFields: true });
+  setTab(state.tab);
+  rowsLabels();
+  $('validity-help').textContent = t(VALIDITY_HELP[validity()]);
+  updateSettingsSummary();
+  syncThemeButton();
+  renderChips();
+  refresh();
+  renderQuick();
+  renderPerson();
+}
+
 function init() {
-  $('country').replaceChildren(...countries.map((c) => el('option', { value: c.id, text: c.name })));
-  $('format').replaceChildren(...exporters.map((e) => el('option', { value: e.id, text: e.label })));
-  $('page-size').replaceChildren(...PAGE_SIZES.map((n) => el('option', { value: String(n), text: n + ' por página' })));
+  setLang(detectLang(), { save: false });
+  fillSelects();
   $('page-size').value = '50';
   buildPills();
   state.country = detected.code;
   defaultFields();
   const loaded = loadSettings();
   const fromSaved = loaded ? applyParams(loaded.params) : false;
+  // primera visita (o ajustes sin semilla): semilla única con país, fecha, hora y un número aleatorio
+  if (!loaded || !loaded.params.get('s')) $('seed').value = uniqueSeed(state.country);
   setCountry(state.country, { keepFields: fromSaved });
   if (!state.selected.size) defaultFields();
-  $('validity-help').textContent = VALIDITY_HELP[validity()];
+  $('validity-help').textContent = t(VALIDITY_HELP[validity()]);
   bind();
   updateSettingsSummary();
   const savedTab = loaded && loaded.params.get('tab');
   setTab(TABS.includes(savedTab) ? savedTab : 'dato');
-  if (loaded && loaded.shared) setTimeout(() => toast('Enlace cargado: estos son los mismos datos que se compartieron.'), 300);
+  if (loaded && loaded.shared) setTimeout(() => toast(t('Enlace cargado: estos son los mismos datos que se compartieron.')), 300);
   renderChips();
   refresh();
   renderQuick();
   renderPerson();
+  rowsLabels();
+  initReveal();
 }
 
 init();
