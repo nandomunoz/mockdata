@@ -17,7 +17,11 @@
         "cl",
         "fr",
         "de",
-        "br"
+        "br",
+        "sa",
+        "ae",
+        "eg",
+        "ma"
       ],
       "default": "es"
     },

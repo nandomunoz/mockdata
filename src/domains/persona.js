@@ -1,6 +1,6 @@
 import { ageAt, isoDate } from '../core/dates.js';
 import { compact } from '../core/text.js';
-import { person, phone } from './shared.js';
+import { latin, person, phone } from './shared.js';
 
 export default {
   id: 'persona',
@@ -34,7 +34,7 @@ export default {
       gen: (ctx) => {
         const p = person(ctx);
         const domain = ctx.rng.pick(['example.com', 'example.org', 'example.net']);
-        return compact(p.first) + '.' + compact(p.last1) + ctx.rng.int(1, 99) + '@' + domain;
+        return compact(latin(ctx.country, p.first)) + '.' + compact(latin(ctx.country, p.last1)) + ctx.rng.int(1, 99) + '@' + domain;
       },
     },
     { key: 'telefono', label: 'Teléfono', type: 'phone', default: true, validity: true, gen: (ctx) => phone(ctx).display },

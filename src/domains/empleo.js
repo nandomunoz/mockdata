@@ -1,7 +1,7 @@
 import { DAY, REF, isoDate } from '../core/dates.js';
 import { compact } from '../core/text.js';
 import { company } from './empresa.js';
-import { person } from './shared.js';
+import { latin, person } from './shared.js';
 
 const DEPARTMENTS = {
   Tecnología: ['Desarrolladora de software', 'Ingeniero QA', 'Administradora de sistemas', 'Analista de datos'],
@@ -42,7 +42,7 @@ export default {
       type: 'email',
       gen: (ctx) => {
         const p = person(ctx);
-        return compact(p.first) + '.' + compact(p.last1) + '@' + company(ctx).host;
+        return compact(latin(ctx.country, p.first)) + '.' + compact(latin(ctx.country, p.last1)) + '@' + company(ctx).host;
       },
     },
   ],

@@ -54,3 +54,6 @@ export const coords = (ctx) =>
   });
 
 export const isFull = (country) => country.level === 'full';
+
+// Nombre en letras latinas para emails y usuarios (países con alfabeto no latino traen su transliteración).
+export const latin = (country, s) => (country.latin && country.latin[s]) || s;

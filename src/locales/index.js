@@ -8,6 +8,10 @@ import cl from './cl.js';
 import fr from './fr.js';
 import de from './de.js';
 import br from './br.js';
+import sa from './sa.js';
+import ae from './ae.js';
+import eg from './eg.js';
+import ma from './ma.js';
 
 // Países de nivel básico: datos con patrones fijos; ignoran el modo de validez (siempre "safe").
 const TIMEZONES = {
@@ -18,6 +22,10 @@ const TIMEZONES = {
   fr: 'Europe/Paris',
   de: 'Europe/Berlin',
   br: 'America/Sao_Paulo',
+  sa: 'Asia/Riyadh',
+  ae: 'Asia/Dubai',
+  eg: 'Africa/Cairo',
+  ma: 'Africa/Casablanca',
 };
 
 function basic(l) {
@@ -40,6 +48,6 @@ function basic(l) {
   };
 }
 
-export const countries = [es, us, gb, ...[mx, ar, co, cl, fr, de, br].map(basic)];
+export const countries = [es, us, gb, ...[mx, ar, co, cl, fr, de, br, sa, ae, eg, ma].map(basic)];
 
 export const countryById = (id) => countries.find((c) => c.id === id);

@@ -1,4 +1,5 @@
 import { REF, isoDateTime } from '../core/dates.js';
+import { latin } from './shared.js';
 import { compact } from '../core/text.js';
 
 // Rangos de documentación (RFC 5737 y RFC 3849) y MAC administrada localmente: no enrutables.
@@ -14,7 +15,7 @@ export default {
       label: 'Nombre de usuario',
       gen: (ctx) => {
         const { rng, country } = ctx;
-        return compact(rng.pick(country.firstF.concat(country.firstM))) + '_' + rng.hex(4);
+        return compact(latin(country, rng.pick(country.firstF.concat(country.firstM)))) + '_' + rng.hex(4);
       },
     },
     { key: 'ip_v4', label: 'IPv4', gen: (ctx) => ctx.rng.pick(DOC_V4) + '.' + ctx.rng.int(1, 254) },

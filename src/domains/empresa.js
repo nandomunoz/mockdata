@@ -14,6 +14,10 @@ const SUFFIX = {
   fr: ['SARL', 'SAS'],
   de: ['GmbH', 'AG'],
   br: ['Ltda.', 'S.A.'],
+  sa: ['LLC', 'JSC'],
+  ae: ['LLC', 'FZE'],
+  eg: ['S.A.E.', 'LLC'],
+  ma: ['SARL', 'S.A.'],
 };
 
 export const company = (ctx) =>

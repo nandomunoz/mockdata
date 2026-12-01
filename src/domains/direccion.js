@@ -8,7 +8,7 @@ export default {
     { key: 'ciudad', label: 'Ciudad', default: true, gen: (ctx) => place(ctx).city },
     { key: 'region', label: 'Región', gen: (ctx) => place(ctx).region },
     { key: 'codigo_postal', label: 'Código postal', default: true, validity: true, gen: (ctx) => postal(ctx) },
-    { key: 'pais', label: 'País', gen: (ctx) => ctx.country.name },
+    { key: 'pais', label: 'País', gen: (ctx) => ctx.country.dataName || ctx.country.name },
     { key: 'codigo_pais', label: 'Código de país (ISO 3166-1)', gen: (ctx) => ctx.country.id.toUpperCase() },
     {
       key: 'direccion_completa',
@@ -16,7 +16,8 @@ export default {
       validity: true,
       gen: (ctx) => {
         const p = place(ctx);
-        return p.line + ', ' + postal(ctx) + ' ' + p.city + ', ' + ctx.country.name;
+        const sep = ctx.country.dataName ? '، ' : ', '; // coma árabe en los países con datos en árabe
+        return p.line + sep + postal(ctx) + ' ' + p.city + sep + (ctx.country.dataName || ctx.country.name);
       },
     },
     { key: 'latitud', label: 'Latitud', type: 'number', available: isFull, gen: (ctx) => coords(ctx).lat },
