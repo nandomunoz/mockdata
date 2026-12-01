@@ -100,7 +100,7 @@ main > section { padding: 72px 0; }
 .eyebrow { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); border: 1px solid var(--line); background: var(--surface); padding: 5px 12px; border-radius: var(--r); margin-bottom: 20px; }
 .eyebrow .dot { width: 7px; height: 7px; border-radius: var(--r); background: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 25%, transparent); }
 .hero h1 { font-size: clamp(56px, 11vw, 124px); letter-spacing: -0.035em; line-height: 0.95; margin-bottom: 18px; }
-.sub { font-size: clamp(17px, 2vw, 20px); color: var(--muted); max-width: 52ch; margin-bottom: 28px; }
+.sub { font-size: clamp(17px, 2vw, 20px); color: var(--muted); max-width: 82ch; margin-bottom: 28px; text-wrap: pretty; }
 
 /* pestañas Dato | Perfil: solo la activa tiene forma de pestaña y se une al borde del buscador */
 .tabs { position: relative; z-index: 2; display: flex; gap: 2px; width: min(100%, var(--col)); padding-left: 16px; margin: 0 0 -1px; }
@@ -126,6 +126,51 @@ main > section { padding: 72px 0; }
 }
 .search input::placeholder { color: var(--muted); }
 .search input:focus-visible { outline: none; }
+/* pastilla del campo elegido en «Dato» */
+.search-row.has-pill .search input { padding-left: 8px; }
+.search-pill {
+  flex: none; display: inline-flex; align-items: center; gap: 4px; max-width: 45%; margin-left: 50px; padding: 4px 6px 4px 11px;
+  font: 600 14px/1.2 var(--sans); color: var(--accent); cursor: pointer;
+  background: color-mix(in srgb, var(--accent) 12%, var(--surface)); border: 1px solid color-mix(in srgb, var(--accent) 40%, var(--line)); border-radius: 999px;
+}
+.search-pill[hidden] { display: none; }
+.search-pill-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.search-pill-x { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: inherit; cursor: pointer; }
+.search-pill-x[hidden] { display: none; }
+.search-pill-x:hover { background: color-mix(in srgb, var(--accent) 22%, transparent); }
+.search-pill-x:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.search-pill.pop { animation: pill-pop .25s ease; }
+@keyframes pill-pop { from { transform: scale(.85); opacity: 0; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .search-pill.pop { animation: none; } }
+@media (max-width: 640px) { .search-pill { margin-left: 44px; font-size: 13px; max-width: 40%; } }
+/* En «Dato» el buscador forma parte de la tarjeta oscura: misma superficie, sin hueco y unidos por una línea */
+.search-row { background: var(--code-bg); border-color: var(--code-line); }
+.search-row[hidden] { display: none; }
+.search-row:has(+ .quick:not([hidden])), .search-row:has(~ #panel-perfil:not([hidden])) { border-bottom-color: transparent; border-radius: var(--r) var(--r) 0 0; box-shadow: none; }
+.search-row ~ #panel-perfil { margin-top: 0; border-top-left-radius: 0; border-top-right-radius: 0; }
+.search-row:has(+ .quick:not([hidden])) + .quick { margin-top: 0; border-top-left-radius: 0; border-top-right-radius: 0; border-top-color: var(--code-line); }
+.search-row:has(~ #panel-perfil:not([hidden])):has(.search input:focus),
+.search-row:has(+ .quick:not([hidden])):has(.search input:focus) { border-color: var(--accent); border-bottom-color: transparent; box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 22%, transparent); }
+.search-row .search input { color: var(--code-ink); }
+.search-row .search input::placeholder { color: var(--code-muted); }
+.search-row .search-ico,
+.search-row .search-clear { color: var(--code-muted); }
+.search-row .search-clear:hover { color: var(--code-ink); background: color-mix(in srgb, var(--code-ink) 10%, transparent); }
+.search-row .hint { color: var(--code-muted); background: transparent; border-color: var(--code-line); }
+.search-row .country-btn { color: var(--code-ink); }
+.search-row .country-btn::before { background: var(--code-line); }
+.search-row .country-btn::after { border-color: var(--code-muted); }
+.search-row .country-btn:hover { background: color-mix(in srgb, var(--code-ink) 6%, transparent); }
+.search-row .search-pill { color: #b9c4ff; background: color-mix(in srgb, var(--accent) 22%, var(--code-bg)); border-color: color-mix(in srgb, var(--accent) 55%, var(--code-line)); }
+/* Dato sin campo elegido: solo el aviso, sin copiar ni «Otro valor» */
+.quick.is-empty .q-row, .quick.is-empty .q-copy, .quick.is-empty .q-side, .quick.is-empty .q-hint, .quick.is-empty .q-name small { display: none; }
+.quick.is-empty .q-value { font-size: 16px; cursor: default; }
+.tab[aria-selected="true"] { color: var(--code-ink); background: var(--code-bg); border-color: var(--code-line); }
+.search-clear { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--muted); cursor: pointer; }
+.search-clear:hover { color: var(--ink); background: var(--bg); }
+.search-clear:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.search input:placeholder-shown ~ .search-clear { display: none; }
+.search input:not(:placeholder-shown) ~ .hint { display: none; }
 .search-ico { position: absolute; left: 20px; top: 50%; transform: translateY(-50%); color: var(--muted); pointer-events: none; }
 .hint { flex: none; font: 12px var(--mono); color: var(--muted); border: 1px solid var(--line); border-radius: var(--r); padding: 1px 7px; background: var(--bg); }
 .country-btn {
@@ -573,7 +618,7 @@ details.qa p { color: var(--muted); margin: 10px 0 0; }
 main > section.hero { padding: 44px 0 48px; }
 .eyebrow { margin-bottom: 14px; }
 .hero h1 { font-size: clamp(48px, 8vw, 96px); margin-bottom: 12px; }
-.sub { margin-bottom: 22px; }
+.sub { margin-bottom: 40px; }
 .dataset { padding-top: 40px !important; }
 
 /* Menú en tableta y móvil */
@@ -1014,20 +1059,24 @@ html:has(dialog[open]) { overflow: hidden; }
 .pick:active { transform: translateY(1px); }
 .pick[aria-pressed="true"] { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 9%, var(--surface)); box-shadow: inset 0 2px 0 var(--accent); }
 .pick-label { font-size: 13px; font-weight: 600; }
+/* aviso «Copiado ✓» sobre la tarjeta; la selección (aria-pressed) se mantiene debajo */
+.pick { position: relative; }
+.pick-copied { position: absolute; top: 6px; right: 8px; font: 600 11px/1 var(--sans); color: var(--accent); opacity: 0; transform: translateY(-2px); transition: opacity .15s, transform .15s; pointer-events: none; }
+.pick.copied .pick-copied { opacity: 1; transform: none; }
+.pick.copied { border-color: var(--accent); }
 .pick-value { width: 100%; font: 12px/1.35 var(--mono); color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-@media (max-width: 640px) {
-  .picks {
-    display: flex; overflow-x: auto; gap: 8px; margin: 0 -16px; padding: 0 16px 6px; scrollbar-width: none; scroll-snap-type: x proximity;
-    -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 16px, #000 calc(100% - 24px), transparent);
-            mask-image: linear-gradient(90deg, transparent 0, #000 16px, #000 calc(100% - 24px), transparent);
-  }
-  .picks::-webkit-scrollbar { display: none; }
-  .pick { flex: none; width: 150px; scroll-snap-align: start; }
-}
+
+/* Dentro de la tarjeta oscura del dato, separados por una línea; misma rejilla en móvil y escritorio (sin carrusel). */
+.quick .quick-picks { width: auto; margin: 16px -20px -16px; padding: 14px 20px 16px; border-top: 1px solid var(--code-line); }
+.quick .picks-title { color: var(--code-muted); }
+.quick .pick { color: var(--code-ink); background: color-mix(in srgb, var(--code-ink) 4%, var(--code-bg)); border-color: var(--code-line); }
+.quick .pick:hover { border-color: var(--accent); }
+.quick .pick[aria-pressed="true"] { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 16%, var(--code-bg)); }
+.quick .pick-value { color: var(--code-muted); }
 
 /* Filas desplazables: el ajuste respeta el margen interior (si no, la primera tarjeta queda pegada al borde). */
 @media (max-width: 640px) {
-  .picks, .presets .chips { scroll-padding-inline: 16px; }
+  .presets .chips { scroll-padding-inline: 16px; }
   .chip-group .chips { scroll-padding-inline: 14px; }
 }
 
@@ -1036,11 +1085,9 @@ html:has(dialog[open]) { overflow: hidden; }
    v0.9 · la tabla vive en una tercera pestaña (Dato | Perfil | Tabla)
    ===================================================================== */
 #panel-tabla { width: 100%; margin-top: 14px; padding: 0 !important; text-align: left; }
-#panel-tabla .tab-lede { max-width: none; margin: 4px 0 14px; font-size: 14px; text-align: center; }
 #panel-tabla .presets { justify-content: center; }
 #panel-tabla .widget { margin-top: 6px; }
 @media (max-width: 640px) {
-  #panel-tabla .tab-lede { text-align: left; }
   #panel-tabla .presets { justify-content: stretch; }
   .tabs { gap: 0; }
   .tab { padding-left: 8px; padding-right: 8px; }
@@ -1048,8 +1095,20 @@ html:has(dialog[open]) { overflow: hidden; }
 
 /* Mismo ancho máximo que el resto de secciones (main: 1180px menos sus márgenes). */
 :root { --col: 1180px; }
-.hero > .tabs, .hero > .search-row, .hero > .quick, .hero > .profile, .hero > .quick-picks, .hero > #panel-tabla { width: 100%; }
+.hero > .tabs, .hero > .search-row, .hero > .quick, .hero > .profile, .hero > #panel-tabla { width: 100%; }
 .picks { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); }
+@media (max-width: 640px) {
+  .picks { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
+}
 
 #panel-tabla .presets { justify-content: flex-start; }
-#panel-tabla .tab-lede { text-align: left; }
+
+/* =====================================================================
+   Tabla de datos: sección propia bajo el generador; el engranaje de la cabecera lleva a sus ajustes
+   ===================================================================== */
+main > section.table-sec { padding: 72px 0; }
+.table-sec .lede { margin: 8px 0 20px; }
+#tabla { scroll-margin-top: 72px; }
+
+/* Cada sección ocupa al menos una pantalla, con el contenido centrado en vertical (la banda de privacidad es un aviso, no una sección) */
+main > section:not(.band) { min-height: 100svh; display: flex; flex-direction: column; justify-content: center; }

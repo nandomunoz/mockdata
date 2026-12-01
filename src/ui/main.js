@@ -7,6 +7,7 @@ import { profiles } from '../profiles/profiles.js';
 import { exporters, exporterById } from '../exporters/index.js';
 import { ConfigError, GenerationError, datasetFile, generateBatch, generateDataset, normalizeConfig } from '../core/config.js';
 import { FLAGS } from './flags.js';
+import { aliasText } from './aliases.js';
 
 const $ = (id) => document.getElementById(id);
 const MAX_BATCH = 10000;
@@ -185,7 +186,7 @@ function setCountry(code, { keepFields = false } = {}) {
     for (const id of [...state.selected]) if (!ok.has(id)) state.selected.delete(id);
     if (!state.selected.size) defaultFields();
   }
-  if (!fieldById.has(state.quick) || !isAvailable(fieldById.get(state.quick).field, country())) state.quick = 'persona.documento';
+  if (state.quick && (!fieldById.has(state.quick) || !isAvailable(fieldById.get(state.quick).field, country()))) state.quick = 'persona.documento';
   if (changed) {
     state.quickN = 0;
     state.personN = 0;
@@ -257,6 +258,24 @@ let copyLabel = 'Copiar';
 
 function renderQuick() {
   const id = state.quick;
+  $('panel-dato').classList.toggle('is-empty', !id);
+  if (!id) {
+    // sin campo elegido: la tarjeta invita a buscar uno o a tocar un campo frecuente
+    state.quickValue = '';
+    renderSearchPill();
+    $('q-label').textContent = 'Ningún campo elegido';
+    $('q-id').textContent = '';
+    const v = $('q-value');
+    v.textContent = 'Busca un campo arriba o elige uno de los frecuentes';
+    v.classList.add('empty');
+    v.classList.remove('long');
+    $('q-hint').textContent = '';
+    if (!$('picks').children.length || $('picks').dataset.key !== state.country + seedValue() + validity()) {
+      $('picks').dataset.key = state.country + seedValue() + validity();
+      renderPicks();
+    } else $('picks').querySelectorAll('.pick').forEach((b) => b.setAttribute('aria-pressed', 'false'));
+    return;
+  }
   let value = '';
   try {
     const { plan, row } = generateOne([id], 'dato·' + id + '·' + state.quickN);
@@ -265,6 +284,7 @@ function renderQuick() {
     toast(e.message, 'error');
   }
   state.quickValue = value;
+  renderSearchPill();
   const title = fieldTitle(id);
   $('q-label').textContent = id === 'persona.documento' ? 'Documento de identidad' : fieldById.get(id).cat.label + ' · ' + title;
   $('q-id').textContent = id;
@@ -281,7 +301,6 @@ function renderQuick() {
     renderPicks();
   } else $('picks').querySelectorAll('.pick').forEach((b, i) => b.setAttribute('aria-pressed', String(b.title === 'Generar ' + fieldTitle(state.quick))));
   $('q-hint').textContent = 'Semilla «' + seedValue() + '» · valor n.º ' + (state.quickN + 1) + (isDocField(id) ? ' · documentos ' + VALIDITY_LABEL[validity()].toLowerCase() : '');
-  syncAdd();
 }
 
 // Atajos bajo la tarjeta del dato: los campos que más se piden, con un valor de ejemplo.
@@ -295,35 +314,43 @@ const PICK_LABEL = { 'persona.nombre_completo': 'Nombre', 'empleo.puesto': 'Prof
 function renderPicks() {
   const c = country();
   const ids = PICKS.filter((id) => fieldById.has(id) && isAvailable(fieldById.get(id).field, c));
-  let row = {};
-  try {
-    const { plan, row: r } = generateOne(ids, 'atajos');
-    plan.fields.forEach((f) => (row[f.id] = r[f.column]));
-  } catch {
-    row = {};
+  // mismo valor que mostrará el panel al elegir la tarjeta (valor n.º 1 de ese campo)
+  const row = {};
+  for (const id of ids) {
+    try {
+      const { plan, row: r } = generateOne([id], 'dato·' + id + '·0');
+      row[id] = r[plan.columns[0]];
+    } catch {
+      row[id] = '';
+    }
   }
   $('picks').replaceChildren(...ids.map((id) => {
     const value = show(row[id]);
     return el('button', {
       type: 'button', class: 'pick', 'aria-pressed': String(id === state.quick), title: 'Generar ' + fieldTitle(id),
-      onclick: () => {
+      onclick: async (ev) => {
+        const btn = ev.currentTarget;
         state.quick = id;
         state.quickN = 0;
-        renderQuick();
+        renderQuick(); // marca esta tarjeta como seleccionada (aria-pressed) y deja el resto sin marcar
+        // la tarjeta muestra el mismo valor que el panel, así lo que se ve es lo que se copia
+        btn.querySelector('.pick-value').textContent = state.quickValue || '—';
         $('panel-dato').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        if (await copyQuick()) {
+          btn.classList.add('copied');
+          clearTimeout(btn.copiedTimer);
+          btn.copiedTimer = setTimeout(() => btn.classList.remove('copied'), 1400);
+          toast('Copiado: ' + (state.quickValue.length > 60 ? state.quickValue.slice(0, 60) + '…' : state.quickValue));
+        }
       },
-    }, el('span', { class: 'pick-label', text: id === 'persona.documento' ? c.docs[0].label : PICK_LABEL[id] || fieldTitle(id) }), el('span', { class: 'pick-value', text: value || '—' }));
+    }, el('span', { class: 'pick-label', text: id === 'persona.documento' ? c.docs[0].label : PICK_LABEL[id] || fieldTitle(id) }),
+      el('span', { class: 'pick-value', text: value || '—' }),
+      el('span', { class: 'pick-copied', 'aria-hidden': 'true', text: 'Copiado ✓' }));
   }));
 }
 
-function syncAdd() {
-  const inTable = !state.profile && state.selected.has(state.quick);
-  $('q-add').setAttribute('aria-pressed', String(inTable));
-  $('q-add-text').textContent = inTable ? 'En la tabla' : 'A la tabla';
-  $('q-add').title = inTable ? 'Quitar este campo de la tabla' : 'Añadir este campo a la tabla';
-}
-
 async function copyQuick() {
+  if (!state.quick) return false;
   const txt = $('q-copy-text');
   try {
     await navigator.clipboard.writeText(state.quickValue);
@@ -335,6 +362,7 @@ async function copyQuick() {
         $('q-copy').classList.remove('done');
       }
     }, 1600);
+    return true;
   } catch {
     const range = document.createRange();
     range.selectNodeContents($('q-value'));
@@ -343,17 +371,6 @@ async function copyQuick() {
     sel.addRange(range);
     toast('Pulsa Ctrl+C para copiar.', 'error');
   }
-}
-
-function toggleQuickInTable() {
-  const id = state.quick;
-  if (state.profile) setProfile(null, false);
-  if (state.selected.has(id)) state.selected.delete(id);
-  else state.selected.add(id);
-  renderChips();
-  refresh();
-  syncAdd();
-  toast(state.selected.has(id) ? 'Añadido a la tabla: ' + fieldTitle(id) + '. Míralo en la pestaña «Tabla».' : 'Quitado de la tabla: ' + fieldTitle(id));
 }
 
 // ---------- buscador (combobox) ----------
@@ -374,7 +391,7 @@ function renderSuggestions() {
   const list = $('suggestions');
   const q = norm($('search').value.trim());
   const pool = suggestionPool();
-  matches = pool.filter((f) => !q || norm(fieldTitle(f.id) + ' ' + f.field.label + ' ' + f.id + ' ' + f.cat.label + (isDocField(f.id) ? ' documento identidad id' : '')).includes(q));
+  matches = pool.filter((f) => !q || norm(fieldTitle(f.id) + ' ' + f.field.label + ' ' + f.id + ' ' + f.cat.label + ' ' + aliasText(f.id)).includes(q));
   active = matches.length ? 0 : -1;
   list.replaceChildren();
   $('sugg-count').textContent = (q ? matches.length + ' de ' + pool.length : String(pool.length)) + ' campos';
@@ -439,18 +456,6 @@ function closeList() {
 function choose(i) {
   const f = matches[i];
   if (!f) return;
-  if (state.tab === 'tabla') {
-    if (state.profile) setProfile(null, false);
-    const on = !state.selected.has(f.id);
-    if (on) state.selected.add(f.id);
-    else state.selected.delete(f.id);
-    renderChips();
-    refresh();
-    syncAdd();
-    renderSuggestions(); // la lista sigue abierta para añadir varios seguidos
-    toast((on ? 'Añadido a la tabla: ' : 'Quitado de la tabla: ') + fieldTitle(f.id));
-    return;
-  }
   state.quick = f.id;
   state.quickN = 0;
   $('search').value = '';
@@ -459,9 +464,34 @@ function choose(i) {
   setTab('dato');
 }
 
+// Pastilla dentro del buscador con el campo elegido en «Dato»; la X vuelve al documento de identidad.
+const DEFAULT_QUICK = 'persona.documento';
+function renderSearchPill() {
+  const pill = $('search-pill');
+  const show = state.tab === 'dato' && Boolean(state.quick);
+  pill.hidden = !show;
+  $('search-pill').closest('.search-row').classList.toggle('has-pill', show);
+  if (!show) return;
+  const text = state.quick === DEFAULT_QUICK ? country().docs[0].label : PICK_LABEL[state.quick] || fieldTitle(state.quick);
+  pill.title = fieldTitle(state.quick) + ' (' + state.quick + ')';
+  if ($('search-pill-text').textContent !== text) {
+    $('search-pill-text').textContent = text;
+    pill.classList.remove('pop');
+    void pill.offsetWidth; // reinicia la animación
+    pill.classList.add('pop');
+  }
+}
+// La X de la pastilla quita el campo: el buscador queda libre para elegir otro.
+function clearQuick() {
+  state.quick = '';
+  state.quickN = 0;
+  renderQuick();
+  $('search').focus();
+}
+
 // ---------- pestañas Dato | Perfil ----------
-const TABS = ['dato', 'perfil', 'tabla'];
-const PLACEHOLDER = { dato: 'Busca un campo: dni, email, iban, sku...', perfil: 'Filtra el perfil: nombre, email, iban...', tabla: 'Añade o quita campos de la tabla: email, iban, fecha...' };
+const TABS = ['dato', 'perfil'];
+const PLACEHOLDER = { dato: 'Busca un campo: dni, email, iban, sku...', perfil: 'Filtra el perfil: nombre, email, iban...' };
 
 function setTab(name, focus) {
   state.tab = name;
@@ -475,8 +505,8 @@ function setTab(name, focus) {
     $('panel-' + n).hidden = !on;
   }
   $('quick-picks').hidden = name !== 'dato';
+  renderSearchPill();
   if (state.config) saveSettings(state.config);
-  if (name === 'tabla' && state.plan && state.mode === 'table') renderOutput();
   filterProfile();
   if (focus) $('tab-' + name).focus();
 }
@@ -553,7 +583,7 @@ function renderRecordInto(root, rec) {
         }
       });
       const line = el('div', { class: 'p-row' }, el('span', { class: 'p-k', text: it.label }), v);
-      entry.rows.push({ row: line, text: norm(it.label + ' ' + it.col + ' ' + name + ' ' + value) });
+      entry.rows.push({ row: line, text: norm(it.label + ' ' + it.col + ' ' + name + ' ' + value) + ' ' + aliasText(it.col) });
       group.append(line);
     }
     entry.link = el('a', { href: '#' + gid, class: 'p-index-link', text: name, onclick: (ev) => {
@@ -859,7 +889,6 @@ function applyPreset(p) {
   state.chipsOpen = false;
   renderChips();
   refresh();
-  syncAdd();
   toast('Plantilla «' + p.label + '»: ' + state.selected.size + ' campos.');
 }
 
@@ -886,7 +915,6 @@ function setProfile(id, doRefresh = true) {
   if (doRefresh) {
     renderChips();
     refresh();
-    syncAdd();
   }
 }
 
@@ -945,7 +973,6 @@ function renderChips() {
         state.selected.delete(f.id);
         renderChips();
         refresh();
-        syncAdd();
       } }, document.createTextNode(fieldTitle(f.id)), el('span', { class: 'x-mark', 'aria-hidden': 'true', text: '×' })));
     }
     box.append(el('div', { class: 'chip-group' }, el('span', { class: 'chip-cat', text: cat.label }), chips));
@@ -980,7 +1007,7 @@ function openPicker() {
         else state.selected.delete(f.id);
         pickerChanged();
       });
-      g.append(el('label', { class: 'check', 'data-text': norm(fieldTitle(f.id) + ' ' + f.id + ' ' + cat.label) }, cb, el('span', {}, document.createTextNode(fieldTitle(f.id) + ' '), el('small', { text: f.field.key }))));
+      g.append(el('label', { class: 'check', 'data-text': norm(fieldTitle(f.id) + ' ' + f.id + ' ' + cat.label) + ' ' + aliasText(f.id) }, cb, el('span', {}, document.createTextNode(fieldTitle(f.id) + ' '), el('small', { text: f.field.key }))));
     }
     toggle.addEventListener('click', () => {
       const boxes = [...g.querySelectorAll('input')].filter((x) => !x.closest('label').hidden);
@@ -1024,7 +1051,6 @@ let pickerTimer = 0;
 function pickerChanged() {
   $('fd-count').textContent = state.selected.size + ' elegidos';
   renderChips();
-  syncAdd();
   clearTimeout(pickerTimer);
   pickerTimer = setTimeout(refresh, 150);
 }
@@ -1698,6 +1724,19 @@ function bind() {
   });
   search.addEventListener('input', () => (state.tab === 'perfil' ? filterProfile() : openList()));
   search.addEventListener('blur', closeList);
+  // la X no le quita el foco al campo; vacía y dispara 'input' para que la lista o el perfil se actualicen
+  $('search-pill-x').addEventListener('mousedown', (ev) => ev.preventDefault());
+  $('search-pill-x').addEventListener('click', clearQuick);
+  $('search-pill').addEventListener('mousedown', (ev) => ev.preventDefault());
+  $('search-pill').addEventListener('click', (ev) => {
+    if (!ev.target.closest('.search-pill-x')) search.focus();
+  });
+  $('search-clear').addEventListener('mousedown', (ev) => ev.preventDefault());
+  $('search-clear').addEventListener('click', () => {
+    search.value = '';
+    search.dispatchEvent(new Event('input'));
+    search.focus();
+  });
   $('suggestions').addEventListener('scroll', updateMore);
   search.addEventListener('keydown', (ev) => {
     const last = matches.length - 1;
@@ -1718,6 +1757,7 @@ function bind() {
       ev.preventDefault();
       if (!$('sugg').hidden) choose(active);
     } else if (ev.key === 'Escape') closeList();
+    else if (ev.key === 'Backspace' && !search.value && state.tab === 'dato' && state.quick) clearQuick();
   });
   document.addEventListener('keydown', (ev) => {
     if (ev.key === '/' && !isTyping(ev.target) && !ev.metaKey && !ev.ctrlKey && !$('drawer').open) {
@@ -1739,10 +1779,10 @@ function bind() {
   $('q-copy').addEventListener('click', copyQuick);
   $('q-value').addEventListener('click', copyQuick);
   $('q-again').addEventListener('click', () => {
+    if (!state.quick) return;
     state.quickN++;
     renderQuick();
   });
-  $('q-add').addEventListener('click', toggleQuickInTable);
   $('country-btn').addEventListener('click', openCountry);
   $('cd-close').addEventListener('click', () => $('country-dialog').close());
   for (const d of ['country-dialog', 'fields-dialog', 'drawer']) {
@@ -1777,7 +1817,6 @@ function bind() {
     state.chipsOpen = false;
     renderChips();
     refresh();
-    syncAdd();
     toast('Campos predeterminados.');
   });
   $('country').addEventListener('change', () => {
@@ -1903,11 +1942,16 @@ function bind() {
   $('theme-btn').addEventListener('click', toggleTheme);
   $('nav-toggle').addEventListener('click', () => toggleNav());
   $('settings-toggle').addEventListener('click', () => toggleSettings());
-  document.querySelectorAll('a[data-tab]').forEach((a) => a.addEventListener('click', (ev) => {
-    ev.preventDefault();
-    setTab(a.dataset.tab);
+  // engranaje de la cabecera: lleva a la tabla de datos con sus ajustes abiertos
+  $('config-btn').addEventListener('click', () => {
     toggleNav(false);
-    document.querySelector('.tabs').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    toggleSettings(true);
+    $('tabla').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+  document.querySelectorAll('a[data-open-table]').forEach((a) => a.addEventListener('click', (ev) => {
+    ev.preventDefault();
+    toggleNav(false);
+    $('tabla').scrollIntoView({ behavior: 'smooth', block: 'start' });
   }));
   $('top-nav').addEventListener('click', (ev) => {
     if (ev.target.closest('a')) toggleNav(false);
@@ -1951,7 +1995,7 @@ function init() {
   bind();
   updateSettingsSummary();
   const savedTab = loaded && loaded.params.get('tab');
-  setTab(loaded && loaded.shared ? 'tabla' : TABS.includes(savedTab) ? savedTab : 'dato');
+  setTab(TABS.includes(savedTab) ? savedTab : 'dato');
   if (loaded && loaded.shared) setTimeout(() => toast('Enlace cargado: estos son los mismos datos que se compartieron.'), 300);
   renderChips();
   refresh();

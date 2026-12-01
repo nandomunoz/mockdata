@@ -16,11 +16,11 @@ Abre `index.html` desde un servidor estático (los módulos ES no cargan con `fi
 npm run serve        # python3 -m http.server 8080
 ```
 
-La página tiene tres pestañas bajo el buscador (el país sale del navegador y se cambia en el botón de la derecha):
+Arriba hay dos pestañas, Dato y Perfil, unidas al buscador (el país sale del navegador y se cambia en el botón de la derecha); debajo, la sección «Tabla de datos». El buscador entiende sinónimos de otros países e idiomas: `dni`, `cedula`, `ssn` o `curp` encuentran el documento de identidad del país elegido, `celular` el teléfono, `zip` el código postal.
 
-- **Dato**: busca un campo (tecla `/`) o elige uno de los «Campos frecuentes» (documento del país, nombre, email, teléfono, profesión, IBAN…), copia el valor y pide otro.
+- **Dato**: busca un campo (tecla `/`) o toca uno de los «Campos frecuentes» (documento del país, nombre, email, teléfono, profesión, IBAN…), que copia su valor al portapapeles; el campo elegido aparece como pastilla en el buscador y su X lo quita.
 - **Perfil**: una persona con todos los campos del país, agrupados por categoría y con un índice para saltar entre ellas; cada dato se copia con un clic, y cada grupo o el registro entero se copia o descarga en cualquiera de los 20 formatos. El buscador filtra el perfil.
-- **Tabla**: el buscador añade o quita campos; plantillas, perfiles relacionales o campos sueltos (agrupados por categoría); formato, lotes, semilla, validez de los documentos, casos límite, celdas vacías y distribución de edades. Vista de texto con colores y números de línea, o de tabla ordenable y paginada. Al pulsar una fila se abre su ficha en un panel lateral, con ‹ › (o ← →) para recorrerlas y, en los perfiles relacionales, el registro padre y los hijos enlazados.
+- **Tabla de datos** (sección propia; el engranaje de la cabecera lleva a sus ajustes): plantillas, perfiles relacionales o campos sueltos (agrupados por categoría); formato, lotes, semilla, validez de los documentos, casos límite, celdas vacías y distribución de edades. Vista de texto con colores y números de línea, o de tabla ordenable y paginada. Al pulsar una fila se abre su ficha en un panel lateral, con ‹ › (o ← →) para recorrerlas y, en los perfiles relacionales, el registro padre y los hijos enlazados.
 - **Exportar**: cada fila, grupo, registro, lote o tabla tiene un menú con «copiar» y «descargar» en los 20 formatos; «Descargar todo» genera todos los lotes o tablas en segundo plano, también en cualquier formato. Un resumen indica registros, lotes, columnas, tamaño, validez y casos límite.
 - **Config CLI** guarda la configuración para `node bin/mockdata.js --config`, y «Copiar enlace» crea un enlace (`#…`) que da los mismos datos en otro navegador. La URL de la página no cambia mientras trabajas: tus últimos ajustes se guardan en el navegador (`localStorage`) y se recuperan al volver.
 
