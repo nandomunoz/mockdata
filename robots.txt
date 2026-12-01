@@ -1,6 +1,7 @@
 # MockData: buscadores y asistentes que buscan en la web, sí; entrenamiento de modelos de IA, no.
 # Ojo: los rastreadores solo leen el robots.txt de la raíz del dominio (https://nandomunoz.com/robots.txt).
-# Si la página vive en /mockdata/, copia estas reglas al robots.txt del sitio principal.
+# Ese ya declara la misma postura para todo el sitio («Content-Signal: search=yes, ai-input=yes, ai-train=no»),
+# así que /mockdata/ queda cubierto. Este fichero solo vale si la página se sirve algún día en su propio dominio.
 
 # Entrenamiento de modelos: bloqueado
 User-agent: GPTBot
@@ -17,5 +18,6 @@ Disallow: /
 # Buscadores y búsqueda de los asistentes (OAI-SearchBot, ChatGPT-User, Claude-SearchBot, PerplexityBot…): permitidos
 User-agent: *
 Allow: /
+Content-Signal: search=yes, ai-input=yes, ai-train=no
 
 Sitemap: https://nandomunoz.com/mockdata/sitemap.xml

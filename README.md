@@ -202,7 +202,7 @@ Sigue el plan derivado de `deep-research-report.md`:
 
 ## Publicación
 
-La web se publica en GitHub Pages, en https://nandomunoz.com/mockdata/, con el flujo `.github/workflows/pages.yml`: en cada push a `main` pasa los tests y sube solo lo que la página necesita (`index.html`, `assets`, `src`, `schemas`, `LICENSE`, `robots.txt`, `sitemap.xml`). Las reglas de rastreo de `robots.txt` hay que copiarlas al `robots.txt` de la raíz del dominio (repositorio `nandomunoz.github.io`).
+La web se publica en GitHub Pages, en https://nandomunoz.com/mockdata/, con el flujo `.github/workflows/pages.yml`: en cada push a `main` pasa los tests y sube solo lo que la página necesita (`index.html`, `assets`, `src`, `schemas`, `LICENSE`, `robots.txt`, `sitemap.xml`). Los rastreadores leen el `robots.txt` de la raíz del dominio, que ya declara «búsqueda sí, entrenamiento no» para todo el sitio (`Content-Signal: search=yes, ai-input=yes, ai-train=no`); el de este repo solo vale con un dominio propio.
 
 ## Licencia
 
