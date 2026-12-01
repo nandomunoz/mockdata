@@ -255,7 +255,7 @@ Cada push a `main` pasa los tests y publica en GitHub Pages ([`.github/workflows
 
 ## Créditos
 
-Nando Muñoz ([nandomunoz.com](https://nandomunoz.com)). Los commits están firmados como NandoVejer.
+Nando Muñoz ([nandomunoz.com](https://nandomunoz.com)).
 
 Material de terceros, todo con licencia MIT y su aviso junto a los ficheros:
 
