@@ -1148,3 +1148,12 @@ details.qa p code { font-size: .92em; }
 .legal-body p, .legal-body ul { margin: 0 0 8px; color: var(--muted); }
 .legal-body ul { padding-left: 20px; }
 .legal-body code { font-size: .9em; color: var(--ink); }
+
+/* h1: «Generador» grande y, debajo, qué genera (visible, para personas y buscadores) */
+.hero h1 .h1-tail { display: block; margin-top: .2em; font-size: .36em; font-style: italic; letter-spacing: -.01em; color: var(--muted); }
+
+/* Hero: la altura descuenta la cabecera fija, así el bloque queda centrado en lo que se ve, no empujado hacia abajo */
+:root { --top-h: 59px; }
+main > section.hero { min-height: calc(100svh - var(--top-h)); padding: 32px 0 40px; }
+.hero h1 { margin-bottom: 26px; }
+#tabla, #how, #faq { scroll-margin-top: var(--top-h); }
