@@ -93,7 +93,7 @@ const DOCS = [
 
 const VALIDITY_HELP = {
   safe: 'Formato correcto pero imposible: no pueden pertenecer a nadie.',
-  valid: 'Dígito de control correcto: alguno podría coincidir con uno emitido.',
+  valid: 'Pasan el control oficial: un teléfono, una cuenta o un documento puede coincidir con uno real. Úsalos solo en entornos que no llamen, envíen mensajes ni cobren.',
   invalid: 'Fallan a propósito, para probar validaciones.',
 };
 const VALIDITY_LABEL = { safe: 'Seguros', valid: 'Válidos', invalid: 'Inválidos' };
@@ -131,9 +131,11 @@ const topHost = () => [...document.querySelectorAll('dialog[open]')].pop() || do
 function toast(message, kind = 'ok') {
   const t = $('toast');
   if (t.parentElement !== topHost()) topHost().append(t);
-  t.textContent = message;
   t.dataset.kind = kind;
   t.hidden = false;
+  // el texto entra cuando la región ya está visible: si llega a la vez, algunos lectores no lo anuncian
+  t.textContent = '';
+  setTimeout(() => (t.textContent = message), 60);
   t.classList.remove('in');
   void t.offsetWidth;
   t.classList.add('in');
@@ -1718,6 +1720,7 @@ function toggleNav(open) {
 // ---------- eventos ----------
 function bind() {
   const search = $('search');
+  if (/Mac|iPhone|iPad/.test(navigator.platform)) $('search-hint').textContent = '⌘K';
   search.addEventListener('focus', openList);
   search.addEventListener('click', () => {
     if ($('sugg').hidden) openList();
@@ -1760,7 +1763,8 @@ function bind() {
     else if (ev.key === 'Backspace' && !search.value && state.tab === 'dato' && state.quick) clearQuick();
   });
   document.addEventListener('keydown', (ev) => {
-    if (ev.key === '/' && !isTyping(ev.target) && !ev.metaKey && !ev.ctrlKey && !$('drawer').open) {
+    // Ctrl/Cmd+K: un atajo con modificador no se dispara al dictar o al pulsar una tecla suelta (WCAG 2.1.4)
+    if (ev.key.toLowerCase() === 'k' && (ev.metaKey || ev.ctrlKey) && !ev.altKey && !ev.shiftKey && !$('drawer').open) {
       ev.preventDefault();
       search.focus();
     }
@@ -1785,7 +1789,18 @@ function bind() {
   });
   $('country-btn').addEventListener('click', openCountry);
   $('cd-close').addEventListener('click', () => $('country-dialog').close());
-  for (const d of ['country-dialog', 'fields-dialog', 'drawer']) {
+  // Aviso legal y privacidad: diálogos abiertos desde el pie
+  document.querySelectorAll('[data-open-dialog]').forEach((b) => b.addEventListener('click', () => $(b.dataset.openDialog).showModal()));
+  document.querySelectorAll('dialog [data-close]').forEach((b) => b.addEventListener('click', () => b.closest('dialog').close()));
+  $('forget-settings').addEventListener('click', () => {
+    try {
+      localStorage.removeItem(THEME_KEY);
+      localStorage.removeItem(STATE_KEY);
+    } catch {}
+    delete document.documentElement.dataset.theme;
+    toast('Ajustes borrados de este navegador. El tema vuelve a seguir al sistema.');
+  });
+  for (const d of ['country-dialog', 'fields-dialog', 'drawer', 'legal-dialog', 'privacy-dialog']) {
     $(d).addEventListener('click', (ev) => {
       if (ev.target === $(d)) $(d).close();
     });

@@ -37,7 +37,7 @@
   <section class="hero">
     <p class="eyebrow"><span class="dot" aria-hidden="true"></span> MockData · datos ficticios para QA</p>
     <h1>Generador</h1>
-    <p class="sub">Busca un campo y obtén un dato listo para copiar, mira un perfil completo o monta una tabla entera de personas, direcciones, cuentas bancarias y documentos de identidad ficticios de 10 países.</p>
+    <p class="sub">Datos ficticios para tus pruebas de QA: copia un dato suelto, mira un perfil completo o genera tablas de personas, direcciones, cuentas y documentos de 10 países, sin usar datos reales.</p>
 
     <div class="tabs" role="tablist" aria-label="Qué quieres generar">
       <button type="button" role="tab" class="tab" id="tab-dato" aria-selected="true" aria-controls="panel-dato">Dato</button>
@@ -49,9 +49,9 @@
         <svg class="search-ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>
         <label class="visually-hidden" for="search">Buscar campos</label>
         <span class="search-pill" id="search-pill" hidden><span class="search-pill-text" id="search-pill-text"></span><button type="button" class="search-pill-x" id="search-pill-x" aria-label="Quitar el campo elegido" title="Quitar"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></span>
-        <input id="search" type="text" role="combobox" aria-expanded="false" aria-controls="suggestions" aria-autocomplete="list" autocomplete="off" spellcheck="false" placeholder="Busca un campo: dni, email, iban, sku...">
+        <input id="search" type="text" role="combobox" aria-expanded="false" aria-controls="suggestions" aria-autocomplete="list" aria-keyshortcuts="Control+K Meta+K" autocomplete="off" spellcheck="false" placeholder="Busca un campo: dni, email, iban, sku...">
         <button type="button" class="search-clear" id="search-clear" aria-label="Borrar búsqueda" title="Borrar búsqueda"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
-        <kbd class="hint" aria-hidden="true">/</kbd>
+        <kbd class="hint" id="search-hint" aria-hidden="true">Ctrl K</kbd>
         <div class="sugg" id="sugg" hidden>
           <ul id="suggestions" class="suggestions" role="listbox" aria-label="Campos"></ul>
           <div class="sugg-more" id="sugg-more" hidden>↓ <span id="sugg-more-n"></span></div>
@@ -131,8 +131,7 @@
         <span id="profile-pills" class="chips"></span>
       </div>
 
-      <form class="widget" id="generator" aria-labelledby="gen-title" novalidate>
-        <h2 id="gen-title" class="visually-hidden">Generador de tablas</h2>
+      <form class="widget" id="generator" aria-labelledby="tabla-title" novalidate>
 
         <div class="settings" id="settings">
           <button type="button" class="settings-toggle" id="settings-toggle" aria-expanded="false" aria-controls="settings-body">
@@ -280,7 +279,7 @@
       <article><h3>Diez países</h3><p>Nombres, direcciones, códigos postales, teléfonos, monedas, cuentas y documentos siguen al país que elijas.</p></article>
       <article><h3>Misma semilla, mismos datos</h3><p>La generación es determinista: comparte un enlace o una configuración y otra persona obtiene exactamente las mismas filas, en la web o en la terminal.</p></article>
       <article><h3>Veinte formatos</h3><p>JSON, NDJSON, CSV (también para Excel en español), TSV, SQL con o sin CREATE TABLE, XML, YAML, Markdown, HTML, Excel, Parquet, OpenAPI, DBUnit y fixtures de JavaScript, TypeScript, Python, PHP y Ruby.</p></article>
-      <article><h3>Seguro por diseño</h3><p>Emails en example.com, IPs de los bloques de documentación, teléfonos reservados para ficción y documentos que no pueden pertenecer a nadie.</p></article>
+      <article><h3>Seguro por defecto</h3><p>En el modo «Seguros»: emails en example.com, IPs de los bloques de documentación, teléfonos reservados o imposibles y documentos con formato correcto que no pueden pertenecer a nadie.</p></article>
       <article><h3>Tablas relacionadas</h3><p>Los perfiles generan varias tablas enlazadas (clientes, pedidos, líneas…) con claves foráneas coherentes, listas para importar.</p></article>
       <article><h3>Casos límite</h3><p>Mete un porcentaje de valores límite y negativos, o celdas vacías, para probar validaciones y errores.</p></article>
     </div>
@@ -290,17 +289,19 @@
     <h2 id="how-title">Cómo funciona</h2>
     <div class="how-grid">
       <ol class="steps">
-        <li><span class="n">1</span><div><strong>Elige los campos.</strong> Busca un campo, carga una plantilla o un perfil relacional. Hay más de 90 campos en 11 categorías.</div></li>
-        <li><span class="n">2</span><div><strong>Fija país, filas y formato.</strong> Ajusta la semilla, la validez de los documentos y, si quieres, casos límite o celdas vacías.</div></li>
-        <li><span class="n">3</span><div><strong>Copia o descarga.</strong> Un dato, un registro, un lote o todo, en el formato que quieras. «Config CLI» guarda la configuración para repetir lo mismo en la terminal.</div></li>
+        <li><span class="n" aria-hidden="true">1</span><div><strong>Un dato suelto, en la pestaña Dato.</strong> Escribe en el buscador (o pulsa <kbd>Ctrl</kbd> <kbd>K</kbd>) con el nombre que uses en tu país: «dni», «cédula», «ssn» o «curp» dan el documento de identidad del país elegido. O toca uno de los campos frecuentes: el valor se copia al portapapeles al momento.</div></li>
+        <li><span class="n" aria-hidden="true">2</span><div><strong>Una persona completa, en Perfil.</strong> Todos los campos del país en una ficha coherente: nombre, email, documento, dirección, cuenta, empleo… Copia cada dato con un clic, filtra con el buscador o exporta el registro entero.</div></li>
+        <li><span class="n" aria-hidden="true">3</span><div><strong>Muchas filas, en la Tabla de datos.</strong> Parte de una plantilla o de un perfil relacional (clientes → pedidos → líneas), elige país, filas y formato, y decide si los documentos son seguros, válidos o inválidos. El engranaje de arriba te lleva directo a los ajustes.</div></li>
+        <li><span class="n" aria-hidden="true">4</span><div><strong>Repítelo donde quieras.</strong> Con la misma semilla salen los mismos datos: «Copiar enlace» los reproduce en otro navegador y «Config CLI» guarda la configuración para la terminal, que da exactamente los mismos bytes.</div></li>
       </ol>
       <div class="cli">
         <p class="cli-head">Terminal · Node 20 o superior, sin dependencias</p>
         <ul class="cmds">
-          <li><span class="c"># 100 clientes españoles en CSV</span><code>node bin/mockdata.js -c es -n 100 -f persona.nombre,persona.email,persona.documento -F csv -s qa-demo</code></li>
-          <li><span class="c"># lo mismo que configuraste en la web</span><code>node bin/mockdata.js --config mockdata_config.json</code></li>
-          <li><span class="c"># tienda con 3 tablas relacionadas en SQL con CREATE TABLE</span><code>node bin/mockdata.js -P ecommerce-us -n 1000 -F sql-ddl -o tienda.sql</code></li>
-          <li><span class="c"># todos los formatos</span><code>node bin/mockdata.js list formats</code></li>
+          <li><span class="c"># 100 clientes españoles en CSV</span><code tabindex="0">node bin/mockdata.js -c es -n 100 -f persona.nombre,persona.email,persona.documento -F csv -s qa-demo</code></li>
+          <li><span class="c"># lo mismo que configuraste en la web</span><code tabindex="0">node bin/mockdata.js --config mockdata_config.json</code></li>
+          <li><span class="c"># tienda con 3 tablas relacionadas en SQL con CREATE TABLE</span><code tabindex="0">node bin/mockdata.js -P ecommerce-us -n 1000 -F sql-ddl -o tienda.sql</code></li>
+          <li><span class="c"># 500 pagos con un 10 % de casos límite negativos, en Excel</span><code tabindex="0">node bin/mockdata.js -c us -p pagos -n 500 --edge 10 --edge-kind negative -F xlsx -o pagos.xlsx</code></li>
+          <li><span class="c"># los campos disponibles en un país</span><code tabindex="0">node bin/mockdata.js list fields --country us</code></li>
         </ul>
       </div>
     </div>
@@ -308,10 +309,14 @@
 
   <section class="faq" id="faq" aria-labelledby="faq-title">
     <h2 id="faq-title">Preguntas</h2>
-    <details class="qa"><summary>¿Es gratis? ¿Hay límites?</summary><p>Sí, es gratis. En la web, cada lote admite hasta 10.000 filas y la descarga completa hasta 1.000.000 de registros (se genera en segundo plano). Para más, usa la terminal.</p></details>
-    <details class="qa"><summary>¿Qué pasa con mis datos?</summary><p>No se envía nada. La página genera las filas en tu navegador. Solo el tema y tus últimos ajustes (semilla, campos, formato) se guardan en este navegador, para recuperarlos al volver; los datos generados no se guardan.</p></details>
-    <details class="qa"><summary>¿Los números de documento son reales?</summary><p>No. En el modo «Seguros» (el predeterminado) cada documento tiene el formato correcto pero es imposible: letra de control errónea, área 000 en el SSN, prefijo QQ en el NINO o rango 999 de pruebas en el NHS. «Válidos» calcula bien el dígito de control, así que por casualidad uno puede coincidir con uno emitido. «Inválidos» falla a propósito, para pruebas negativas. En México, Argentina, Colombia, Chile, Francia, Alemania y Brasil los documentos siempre usan un patrón imposible.</p></details>
-    <details class="qa"><summary>¿Por qué se repiten los datos al recargar?</summary><p>Porque la semilla es la misma. Es a propósito: así un fallo se puede reproducir. Pulsa el dado o «Otros datos» para cambiarla.</p></details>
+    <details class="qa"><summary>¿Los números de documento son reales?</summary><p>No. En el modo «Seguros» (el predeterminado) cada documento tiene el formato correcto pero es imposible: letra de control errónea, área 000 en el SSN, prefijo QQ en el NINO o rango 999 de pruebas en el NHS. «Válidos» calcula bien el dígito de control, para probar validaciones que lo comprueban; por casualidad un documento, un teléfono o una cuenta pueden coincidir con uno real, así que úsalos solo en entornos que no llamen, envíen mensajes ni cobren. «Inválidos» falla a propósito, para pruebas negativas.</p></details>
+    <details class="qa"><summary>¿Qué países hay y qué cambia en cada uno?</summary><p>Diez: España, Estados Unidos y Reino Unido con todos los campos y documentos con dígito de control (DNI y NIE, SSN, NINO y NHS); México, Argentina, Colombia, Chile, Francia, Alemania y Brasil en nivel básico, con nombres, direcciones, teléfonos y cuentas del país y un documento con patrón siempre imposible. El país sale de tu navegador y se cambia con la bandera del buscador.</p></details>
+    <details class="qa"><summary>No encuentro mi campo. ¿Cómo se llama aquí?</summary><p>El buscador entiende el nombre que uses en tu país o en inglés: «cédula», «cni», «curp», «rut» o «national id» llevan al documento de identidad; «celular» o «mobile» al teléfono; «zip» o «postcode» al código postal; «cif», «nif», «ein» o «vat» al ID fiscal. Hay 96 campos en 11 categorías; en la Tabla de datos, «Añadir campos» los muestra todos.</p></details>
+    <details class="qa"><summary>¿Por qué salen los mismos datos al recargar?</summary><p>Porque la semilla es la misma, y es a propósito: así un fallo se puede reproducir. Para otro valor pulsa «Otro valor» en Dato, el botón de recargar en Perfil o el dado junto a la semilla en la Tabla de datos.</p></details>
+    <details class="qa"><summary>¿Cómo comparto exactamente los mismos datos?</summary><p>«Copiar enlace» crea un enlace que reproduce la configuración y los datos en otro navegador. «Config CLI» descarga un JSON para <code>node bin/mockdata.js --config</code>: con la misma semilla la terminal da los mismos bytes que la web.</p></details>
+    <details class="qa"><summary>¿Es gratis? ¿Hay límites?</summary><p>Sí, es gratis. En la web, cada lote admite hasta 10.000 filas y «Descargar todo» llega a 1.000.000 de registros, generados en segundo plano sin bloquear la página. En la terminal no hay límite: la salida va por trozos con memoria constante.</p></details>
+    <details class="qa"><summary>¿Qué pasa con mis datos?</summary><p>No se envía nada. La página genera los datos en tu navegador, no usa cookies y no hace peticiones a terceros: ni analítica, ni fuentes externas. Solo el tema y tus últimos ajustes se guardan en este navegador para recuperarlos al volver, y puedes borrarlos en «Privacidad y cookies», al pie. Como en cualquier web, el alojamiento (GitHub Pages) recibe la IP de la visita.</p></details>
+    <details class="qa"><summary>¿Hay atajos de teclado?</summary><p><kbd>Ctrl</kbd> <kbd>K</kbd> (<kbd>⌘</kbd> <kbd>K</kbd> en Mac) lleva al buscador; <kbd>↑</kbd> <kbd>↓</kbd> recorren las sugerencias, <kbd>↵</kbd> elige y <kbd>Esc</kbd> cierra; con el buscador vacío, <kbd>Retroceso</kbd> quita el campo elegido. En la ficha de una fila, <kbd>←</kbd> <kbd>→</kbd> pasan a la anterior o la siguiente.</p></details>
     <details class="qa"><summary>¿Necesito una cuenta?</summary><p>No. No hay registro, ni instalación, ni clave de API.</p></details>
   </section>
 </main>
@@ -325,9 +330,55 @@
     <a href="#tabla" data-open-table>Tabla de datos</a>
     <a href="#how">Terminal</a>
     <a href="schemas/config.schema.json">Esquema de configuración</a>
+    <button type="button" class="foot-link" data-open-dialog="legal-dialog" aria-haspopup="dialog">Aviso legal</button>
+    <button type="button" class="foot-link" data-open-dialog="privacy-dialog" aria-haspopup="dialog">Privacidad y cookies</button>
   </nav>
   <p class="copyright">© 2026 <a href="https://nandomunoz.com">Nando Muñoz</a> · Hecho con <a href="https://luzds.com">LUZ</a></p>
 </footer>
+
+<dialog class="modal legal" id="legal-dialog" aria-labelledby="legal-title">
+  <div class="modal-box">
+    <div class="modal-head">
+      <h2 id="legal-title">Aviso legal</h2>
+      <button type="button" class="x" data-close aria-label="Cerrar"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    </div>
+    <div class="legal-body">
+      <h3>Quién publica esta página</h3>
+      <p>MockData es un proyecto personal y gratuito de Nando Muñoz, sin ánimo de lucro, sin publicidad y sin cuentas de usuario. Contacto: a través de <a href="https://nandomunoz.com">nandomunoz.com</a>.</p>
+      <h3>Para qué sirve</h3>
+      <p>Genera datos ficticios para pruebas de software. Ningún dato procede de personas reales: nombres, direcciones, teléfonos, cuentas y documentos se inventan en tu navegador.</p>
+      <h3>Uso responsable</h3>
+      <p>En el modo «Seguros» (el predeterminado) los teléfonos, documentos y cuentas tienen el formato correcto pero no pueden existir. En el modo «Válidos» pasan los controles oficiales, así que alguno puede coincidir por casualidad con uno real: úsalos solo en entornos de prueba que no llamen, envíen mensajes ni cobren, y nunca para suplantar a nadie ni para engañar a un sistema real.</p>
+      <h3>Sin garantía</h3>
+      <p>La herramienta se ofrece tal cual, sin garantía de ningún tipo. Quien la usa es responsable de cómo emplea los datos generados.</p>
+      <h3>Licencia</h3>
+      <p>El código es software libre con licencia MIT. La fuente ET Book y los componentes de LUZ se distribuyen con sus propias licencias MIT, incluidas junto a sus ficheros.</p>
+    </div>
+  </div>
+</dialog>
+
+<dialog class="modal legal" id="privacy-dialog" aria-labelledby="privacy-title">
+  <div class="modal-box">
+    <div class="modal-head">
+      <h2 id="privacy-title">Privacidad y cookies</h2>
+      <button type="button" class="x" data-close aria-label="Cerrar"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    </div>
+    <div class="legal-body">
+      <h3>Sin cookies y sin datos personales</h3>
+      <p>Esta página no usa cookies, ni analítica, ni recursos de terceros, y no recoge datos personales. Los datos se generan en tu navegador y no se envían a ningún servidor.</p>
+      <h3>Lo que se guarda en tu navegador</h3>
+      <p>Solo dos preferencias, en el almacenamiento local (<code>localStorage</code>) de este navegador y para que la página te las recuerde al volver:</p>
+      <ul>
+        <li><code>mockdata-theme</code>: el tema claro u oscuro, si lo eliges con el botón de la cabecera.</li>
+        <li><code>mockdata-ajustes</code>: tus últimos ajustes de la tabla de datos (país, campos, formato, semilla…).</li>
+      </ul>
+      <p>No caducan solas y nadie más las lee. Puedes borrarlas aquí; si vuelves a cambiar el tema o los ajustes, se guardarán de nuevo.</p>
+      <p><button type="button" class="btn sm" id="forget-settings">Olvidar mis ajustes</button></p>
+      <h3>Alojamiento</h3>
+      <p>Como cualquier web, el servicio que aloja la página (GitHub Pages) recibe la dirección IP y los datos técnicos de cada visita para servirla y protegerla. Esta página no accede a esos datos.</p>
+    </div>
+  </div>
+</dialog>
 
 <dialog class="modal" id="country-dialog" aria-labelledby="cd-title">
   <div class="modal-box">

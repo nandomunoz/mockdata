@@ -18,7 +18,7 @@ npm run serve        # python3 -m http.server 8080
 
 Arriba hay dos pestañas, Dato y Perfil, unidas al buscador (el país sale del navegador y se cambia en el botón de la derecha); debajo, la sección «Tabla de datos». El buscador entiende sinónimos de otros países e idiomas: `dni`, `cedula`, `ssn` o `curp` encuentran el documento de identidad del país elegido, `celular` el teléfono, `zip` el código postal.
 
-- **Dato**: busca un campo (tecla `/`) o toca uno de los «Campos frecuentes» (documento del país, nombre, email, teléfono, profesión, IBAN…), que copia su valor al portapapeles; el campo elegido aparece como pastilla en el buscador y su X lo quita.
+- **Dato**: busca un campo (Ctrl+K o ⌘K) o toca uno de los «Campos frecuentes» (documento del país, nombre, email, teléfono, profesión, IBAN…), que copia su valor al portapapeles; el campo elegido aparece como pastilla en el buscador y su X lo quita.
 - **Perfil**: una persona con todos los campos del país, agrupados por categoría y con un índice para saltar entre ellas; cada dato se copia con un clic, y cada grupo o el registro entero se copia o descarga en cualquiera de los 20 formatos. El buscador filtra el perfil.
 - **Tabla de datos** (sección propia; el engranaje de la cabecera lleva a sus ajustes): plantillas, perfiles relacionales o campos sueltos (agrupados por categoría); formato, lotes, semilla, validez de los documentos, casos límite, celdas vacías y distribución de edades. Vista de texto con colores y números de línea, o de tabla ordenable y paginada. Al pulsar una fila se abre su ficha en un panel lateral, con ‹ › (o ← →) para recorrerlas y, en los perfiles relacionales, el registro padre y los hijos enlazados.
 - **Exportar**: cada fila, grupo, registro, lote o tabla tiene un menú con «copiar» y «descargar» en los 20 formatos; «Descargar todo» genera todos los lotes o tablas en segundo plano, también en cualquier formato. Un resumen indica registros, lotes, columnas, tamaño, validez y casos límite.
@@ -195,3 +195,7 @@ Sigue el plan derivado de `deep-research-report.md`:
 - Probar el XLSX en Microsoft Excel (se ha comprobado con LibreOffice). Excel admite como mucho 1 048 576 filas por hoja.
 - Interfaz en inglés y revisión WCAG 2.2 AA con lector de pantalla.
 - No incluye aviso legal ni política de privacidad.
+
+## Licencia
+
+[MIT](LICENSE). La fuente ET Book y los ficheros de LUZ en `assets/vendor/luz` tienen sus propias licencias MIT, junto a cada uno.
