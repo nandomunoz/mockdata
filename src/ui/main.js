@@ -12,6 +12,7 @@ import { aliasText } from './aliases.js';
 import { t, countryName, applyLang, detectLang, currentLang, LANG_KEY } from './i18n.js';
 import { initReveal, flash } from './motion.js';
 import { startTour, tourSeen } from './tour.js';
+import './components/md-record.js'; // <md-record>: define el elemento antes de que el código busque sus data-r
 
 const $ = (id) => document.getElementById(id);
 const MAX_BATCH = 10000;
@@ -1705,12 +1706,12 @@ function downloadConfig() {
 // ---------- tema y menú ----------
 // Tema: claro → oscuro → alto contraste → claro. Sin elección guardada se sigue al sistema
 // (prefers-color-scheme y prefers-contrast: more).
-const THEMES = ['light', 'dark', 'contrast'];
-const THEME_NAME = { light: 'claro', dark: 'oscuro', contrast: 'alto contraste' };
+const THEMES = ['light', 'dark', 'high-contrast']; // los valores de data-theme de LUZ
+const THEME_NAME = { light: 'claro', dark: 'oscuro', 'high-contrast': 'alto contraste' };
 function currentTheme() {
   const t = document.documentElement.dataset.theme;
   if (THEMES.includes(t)) return t;
-  if (matchMedia('(prefers-contrast: more)').matches) return 'contrast';
+  if (matchMedia('(prefers-contrast: more)').matches) return 'high-contrast';
   return matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
 }
 function syncThemeButton() {

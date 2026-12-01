@@ -6,41 +6,33 @@
 
 :root {
   color-scheme: light;
-  --bg: #f3f0e8;
-  --surface: #fbfaf6;
-  --ink: #17150f;
-  --muted: #6a665b;
-  --line: #dcd7c9;
-  --accent: #2f4bff;
-  --on-accent: #ffffff;
+  /* Colores: vienen de los tokens de LUZ; el tema de MockData (theme.css) les da los valores de cada modo. */
+  --bg: var(--luz-surface-page);
+  --surface: var(--luz-surface);
+  --ink: var(--luz-text-primary);
+  --muted: var(--luz-text-muted);
+  --line: var(--luz-divider);
+  --accent: var(--luz-brand-primary);
+  --on-accent: var(--luz-text-on-fill);
+  --danger: var(--luz-color-danger);
   --ok: #3ecf8e;
-  --danger: #c2410c;
   --code-bg: #121318;
   --code-ink: #e9e7e0;
   --code-muted: #9b99a0;
   --code-line: #262832;
-  --shadow: 0 1px 2px rgb(23 21 15 / 0.06), 0 12px 32px -12px rgb(23 21 15 / 0.18);
+  --shadow: var(--luz-shadow-md);
   --col: 800px;
   --r: 4px;
   --serif: "ET Book", Palatino, "Palatino Linotype", Georgia, serif;
   --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
-/* Oscuro: mismos nombres, otros valores. Se aplica si el sistema lo pide y el usuario no eligió claro, o si eligió oscuro. */
+/* Oscuro: los colores los cambia theme.css; aquí solo lo que LUZ no tiene (esquema de color del navegador).
+   Se aplica si el sistema lo pide y el usuario no eligió claro, o si eligió oscuro. */
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    color-scheme: dark;
-    --bg: #0e0f12; --surface: #16171c; --ink: #ecebe5; --muted: #9a978c; --line: #2a2c33;
-    --accent: #8ea2ff; --on-accent: #0a0f26; --danger: #fb923c;
-    --shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 16px 40px -14px rgb(0 0 0 / 0.6);
-  }
+  :root:not([data-theme="light"]) { color-scheme: dark; }
 }
-:root[data-theme="dark"] {
-  color-scheme: dark;
-  --bg: #0e0f12; --surface: #16171c; --ink: #ecebe5; --muted: #9a978c; --line: #2a2c33;
-  --accent: #8ea2ff; --on-accent: #0a0f26; --danger: #fb923c;
-  --shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 16px 40px -14px rgb(0 0 0 / 0.6);
-}
+:root[data-theme="dark"] { color-scheme: dark; }
 
 * { box-sizing: border-box; }
 html { scroll-behavior: smooth; scroll-padding-top: 72px; }
@@ -251,6 +243,7 @@ main > section { padding: 72px 0; }
 
 /* ---------- tarjeta del perfil ---------- */
 .profile { padding: 22px; background: var(--surface); border: 1px solid var(--line); }
+md-record { display: contents; } /* solo agrupa el esqueleto de la ficha; no cambia la maquetación */
 .p-head { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
 .p-avatar { flex: none; width: 58px; height: 58px; border-radius: var(--r); display: grid; place-items: center; font: 400 24px/1 var(--serif); letter-spacing: .02em; color: #fff; }
 .p-id { flex: 1; min-width: 200px; }
@@ -1159,35 +1152,31 @@ main > section.hero { min-height: calc(100svh - var(--top-h)); padding: 32px 0 4
 #tabla, #how, #faq { scroll-margin-top: var(--top-h); }
 
 /* =====================================================================
-   Alto contraste: tercer tema (botón de la cabecera) y automático con prefers-contrast: more.
+   Alto contraste (data-theme="high-contrast", como en LUZ): tercer tema (botón de la cabecera) y automático con prefers-contrast: more.
    Fondo negro, texto blanco, bordes blancos y acento amarillo; todo por encima de 7:1.
    ===================================================================== */
 .theme-btn .contrast { display: none; }
-:root[data-theme="contrast"] {
+:root[data-theme="high-contrast"] {
   color-scheme: dark;
-  --bg: #000000; --surface: #000000; --ink: #ffffff; --muted: #e6e6e6; --line: #ffffff;
-  --accent: #ffd400; --on-accent: #000000; --danger: #ff8a65; --ok: #7dffb2;
+  --ok: #7dffb2;
   --code-bg: #000000; --code-ink: #ffffff; --code-muted: #e6e6e6; --code-line: #ffffff;
-  --shadow: none;
 }
 @media (prefers-contrast: more) {
   :root:not([data-theme]) {
     color-scheme: dark;
-    --bg: #000000; --surface: #000000; --ink: #ffffff; --muted: #e6e6e6; --line: #ffffff;
-    --accent: #ffd400; --on-accent: #000000; --danger: #ff8a65; --ok: #7dffb2;
+    --ok: #7dffb2;
     --code-bg: #000000; --code-ink: #ffffff; --code-muted: #e6e6e6; --code-line: #ffffff;
-    --shadow: none;
   }
 }
-:root[data-theme="contrast"] .theme-btn .sun, :root[data-theme="contrast"] .theme-btn .moon { display: none; }
-:root[data-theme="contrast"] .theme-btn .contrast { display: block; }
+:root[data-theme="high-contrast"] .theme-btn .sun, :root[data-theme="high-contrast"] .theme-btn .moon { display: none; }
+:root[data-theme="high-contrast"] .theme-btn .contrast { display: block; }
 /* Piezas con colores fijos: en alto contraste pasan al acento amarillo con texto negro */
-:root[data-theme="contrast"] .q-copy, :root[data-theme="contrast"] .out .btn.primary,
-:root[data-theme="contrast"] .ibtn.primary { background: var(--accent); border-color: var(--accent); color: #000; }
-:root[data-theme="contrast"] .search-row .search-pill { color: #000; background: var(--accent); border-color: var(--accent); }
-:root[data-theme="contrast"] .hero::before { display: none; }
-:root[data-theme="contrast"] a, :root[data-theme="contrast"] .foot-link { text-decoration-color: currentColor; }
-:root[data-theme="contrast"] :focus-visible { outline: 3px solid var(--accent) !important; outline-offset: 2px; }
+:root[data-theme="high-contrast"] .q-copy, :root[data-theme="high-contrast"] .out .btn.primary,
+:root[data-theme="high-contrast"] .ibtn.primary { background: var(--accent); border-color: var(--accent); color: #000; }
+:root[data-theme="high-contrast"] .search-row .search-pill { color: #000; background: var(--accent); border-color: var(--accent); }
+:root[data-theme="high-contrast"] .hero::before { display: none; }
+:root[data-theme="high-contrast"] a, :root[data-theme="high-contrast"] .foot-link { text-decoration-color: currentColor; }
+:root[data-theme="high-contrast"] :focus-visible { outline: 3px solid var(--accent) !important; outline-offset: 2px; }
 @media (prefers-contrast: more) {
   :root:not([data-theme]) .q-copy, :root:not([data-theme]) .out .btn.primary,
   :root:not([data-theme]) .ibtn.primary { background: var(--accent); border-color: var(--accent); color: #000; }
