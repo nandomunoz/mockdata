@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { ConfigError, generateBatch, generateRows, normalizeConfig, serialize } from '../src/core/config.js';
 import { countries } from '../src/locales/index.js';
+import { aggregate } from '../src/core/engine.js';
 import { categories, isAvailable } from '../src/domains/index.js';
 
 const base = { country: 'es', preset: 'usuarios', count: 50, seed: 'det' };
@@ -52,4 +53,10 @@ test('errores de configuración, todos a la vez', () => {
   }
   assert.throws(() => normalizeConfig({ country: 'es' }), ConfigError);
   assert.throws(() => normalizeConfig({ fields: ['persona.nombre', { id: 'persona.apellidos', as: 'nombre' }] }), /repetida/);
+});
+
+test('aggregate min/max no desborda la pila con muchos valores', () => {
+  const big = Array.from({ length: 300000 }, (_, i) => i - 5);
+  assert.equal(aggregate('min', big), -5);
+  assert.equal(aggregate('max', big), 299994);
 });

@@ -65,6 +65,11 @@
       "type": "boolean",
       "default": true
     },
+    "escapeFormulas": {
+      "type": "boolean",
+      "default": true,
+      "description": "CSV/TSV: antepone ' a las celdas de texto que empiezan por = + - @ (inyección de fórmulas)"
+    },
     "validity": {
       "$ref": "#/$defs/validity"
     },

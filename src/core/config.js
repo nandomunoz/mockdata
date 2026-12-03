@@ -21,6 +21,7 @@ export const DEFAULTS = {
   seed: 'qa-demo',
   blankRate: 0,
   marker: true,
+  escapeFormulas: true,
   validity: 'safe',
   format: 'json',
   table: 'datos_qa',
@@ -277,6 +278,7 @@ export function normalizeConfig(raw = {}) {
   if (!IDENT.test(String(c.table))) errors.push('«table» solo admite letras, números y guion bajo, y no empieza por número.');
   if (String(c.seed).length === 0) errors.push('«seed» no puede estar vacía.');
   if (typeof c.marker !== 'boolean') errors.push('«marker» debe ser true o false.');
+  if (typeof c.escapeFormulas !== 'boolean') errors.push('«escapeFormulas» debe ser true o false.');
   if (!isRate(c.edgeRate)) errors.push('«edgeRate» debe estar entre 0 y 100.');
   if (!EDGE_KINDS.includes(c.edgeKind)) errors.push('«edgeKind» debe ser ' + EDGE_KINDS.join(', ') + '.');
   const ageErrors = rangeErrors(c.age, '«age»', 0, 120, true);
@@ -308,7 +310,7 @@ export function generateRows(plan) {
   return rows;
 }
 
-export const serialize = (plan, rows, exporter = plan.exporter) => exporter.serialize(rows, { columns: plan.columns, table: plan.table });
+export const serialize = (plan, rows, exporter = plan.exporter) => exporter.serialize(rows, { columns: plan.columns, table: plan.table, escapeFormulas: plan.escapeFormulas });
 
 /** Extensión, tipo y si es binario el fichero de un conjunto de tablas con este exportador. */
 export const datasetFile = (exporter) =>
@@ -317,7 +319,7 @@ export const datasetFile = (exporter) =>
 /** Varias tablas en un fichero; si el formato no admite varias tablas (CSV, TSV), un ZIP con un fichero por tabla. */
 export function serializeDataset(plan, tables, exporter = plan.exporter) {
   if (exporter.dataset) return exporter.dataset(tables, {});
-  return zipStore(tables.map((t) => ({ name: t.name + '.' + exporter.ext, data: exporter.serialize(t.rows, { columns: t.columns, table: t.name }) })));
+  return zipStore(tables.map((t) => ({ name: t.name + '.' + exporter.ext, data: exporter.serialize(t.rows, { columns: t.columns, table: t.name, escapeFormulas: plan.escapeFormulas }) })));
 }
 
 /**
@@ -335,7 +337,7 @@ export function* streamOutput(plan, chunkSize = 5000) {
     yield serialize(plan, generateRows(plan));
     return;
   }
-  const o = { columns: plan.columns, table: plan.table };
+  const o = { columns: plan.columns, table: plan.table, escapeFormulas: plan.escapeFormulas };
   if (exp.head) yield exp.head(o);
   let buffer = [];
   let first = true;
