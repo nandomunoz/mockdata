@@ -36,6 +36,7 @@ Opciones:
       --age <min-max>    rango de edad de las personas, p. ej. 25-40
       --table <nombre>   tabla para SQL
       --no-marker        no añadir synthetic: true
+      --raw-formulas     CSV/TSV: no anteponer ' a las celdas que empiezan por = + - @
       --config <fichero> configuración JSON (las opciones la sobrescriben)
   -o, --out <fichero>    escribir en un fichero en vez de en la salida estándar
       --bom              BOM UTF-8 al principio (para Excel con CSV/TSV)
@@ -68,6 +69,7 @@ try {
       age: { type: 'string' },
       table: { type: 'string' },
       'no-marker': { type: 'boolean' },
+      'raw-formulas': { type: 'boolean' },
       config: { type: 'string' },
       out: { type: 'string', short: 'o' },
       bom: { type: 'boolean' },
@@ -139,8 +141,19 @@ const flags = {
   age: o.age === undefined ? undefined : parseAge(o.age),
   table: o.table,
   marker: o['no-marker'] ? false : undefined,
+  escapeFormulas: o['raw-formulas'] ? false : undefined,
 };
 for (const [k, v] of Object.entries(flags)) if (v !== undefined) config[k] = v;
+
+// Topes para que un -n o -b desmesurado no llene el disco ni deje el proceso horas generando.
+const MAX_COUNT = 1000000;
+const MAX_BATCHES = 1000;
+const MAX_TOTAL = 10000000;
+const cnt = config.count ?? 25;
+const nb = config.batches ?? 1;
+if (typeof cnt === 'number' && cnt > MAX_COUNT) fail('«count» no puede pasar de ' + MAX_COUNT + ' registros por lote.');
+if (typeof nb === 'number' && nb > MAX_BATCHES) fail('«batches» no puede pasar de ' + MAX_BATCHES + ' lotes.');
+if (typeof cnt === 'number' && typeof nb === 'number' && cnt * nb > MAX_TOTAL) fail('El total (count × batches) no puede pasar de ' + MAX_TOTAL + ' registros.');
 
 let plan;
 try {
