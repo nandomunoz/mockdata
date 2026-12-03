@@ -1,6 +1,6 @@
 /* MockData · diseño portado de la maqueta de la landing (landings/product/mockdata).
    Reglas: un solo acento, radio máximo 4px, títulos en ET Book, paneles de resultado siempre oscuros.
-   Tema: por defecto sigue al sistema (prefers-color-scheme); el botón de la cabecera lo fija con data-theme. */
+   Tema: por defecto sigue al sistema (prefers-color-scheme); <luz-theme-mode> (cabecera) lo fija con data-theme. */
 @font-face { font-family: "ET Book"; src: url("../fonts/ETBook-Roman.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
 @font-face { font-family: "ET Book"; src: url("../fonts/ETBook-Italic.woff2") format("woff2"); font-weight: 400; font-style: italic; font-display: swap; }
 
@@ -37,7 +37,7 @@
 * { box-sizing: border-box; }
 html { scroll-behavior: smooth; scroll-padding-top: 72px; }
 body { margin: 0; font: 16px/1.55 var(--sans); color: var(--ink); background: var(--bg); -webkit-font-smoothing: antialiased; }
-a { color: inherit; }
+a:not([class*="luz-"]) { color: inherit; } /* los enlaces de LUZ (.luz-skip-link…) llevan su propio color */
 p { margin: 0 0 12px; }
 h1, h2, h3 { font-family: var(--serif); font-weight: 400; line-height: 1.1; margin: 0 0 12px; letter-spacing: -0.01em; }
 h2 { font-size: clamp(28px, 3.4vw, 40px); }
@@ -116,7 +116,7 @@ main > section { padding: 72px 0; }
   border: 0; background: transparent; padding-block: 17px 17px; padding-inline: 52px 4px;
 }
 .search input::placeholder { color: var(--muted); }
-.search input:focus-visible { outline: none; }
+.search input:focus-visible { outline: 2px solid transparent; outline-offset: -2px; }
 /* pastilla del campo elegido en «Dato» */
 .search-row.has-pill .search input { padding-inline-start: 8px; }
 .search-pill {
@@ -171,7 +171,7 @@ main > section { padding: 72px 0; }
 .country-btn::before { content: ""; position: absolute; inset-inline-start: 0; top: 14px; bottom: 14px; width: 1px; background: var(--line); }
 .country-btn::after { content: ""; width: 6px; height: 6px; border-right: 1.6px solid var(--muted); border-bottom: 1.6px solid var(--muted); transform: translateY(-2px) rotate(45deg); }
 .country-btn:hover { background: color-mix(in srgb, var(--accent) 9%, transparent); }
-.country-btn:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--accent); }
+.country-btn:focus-visible { outline: 2px solid transparent; outline-offset: -2px; box-shadow: inset 0 0 0 2px var(--accent); }
 .c-flag { font-size: 22px; line-height: 1; }
 
 .sugg {
@@ -380,7 +380,7 @@ legend small, .field small, .label small { text-transform: none; letter-spacing:
   display: block; width: 100%; min-height: 440px; resize: vertical; border: 0; border-radius: 0; padding: 16px; margin: 0;
   font: 13px/1.6 var(--mono); color: var(--code-ink); background: transparent; white-space: pre; overflow: auto; tab-size: 2;
 }
-.output:focus-visible { outline: none; box-shadow: inset 0 0 0 2px #8ea2ff; }
+.output:focus-visible { outline: 2px solid transparent; outline-offset: -2px; box-shadow: inset 0 0 0 2px #8ea2ff; }
 .out.flash { animation: flash .45s ease-out; }
 @keyframes flash { from { box-shadow: 0 0 0 3px rgb(47 75 255 / .55); } to { box-shadow: 0 0 0 0 transparent; } }
 .out-table { max-height: 520px; overflow: auto; }
@@ -536,7 +536,7 @@ main > section.luz-band { padding-block: var(--luz-space-2xl); }
   font: 14px var(--sans); color: var(--ink); background: transparent; border: 0; border-radius: var(--r); text-align: start;
 }
 .menu-item small { font: 12px var(--mono); color: var(--muted); }
-.menu-item:hover, .menu-item:focus-visible { background: var(--accent); color: var(--on-accent); outline: none; }
+.menu-item:hover, .menu-item:focus-visible { background: var(--accent); color: var(--on-accent); outline: 2px solid transparent; outline-offset: -2px; }
 .menu-item:hover small, .menu-item:focus-visible small { color: inherit; opacity: .85; }
 
 /* ---------- responsive ---------- */
@@ -707,7 +707,7 @@ main > section.hero { padding: 44px 0 48px; }
 
 /* Texto con números de línea y colores */
 .output-wrap { display: grid; grid-template-columns: auto minmax(0, 1fr); max-height: 560px; min-height: 320px; overflow: auto; resize: vertical; }
-.output-wrap:focus-visible { outline: none; box-shadow: inset 0 0 0 2px #8ea2ff; }
+.output-wrap:focus-visible { outline: 2px solid transparent; outline-offset: -2px; box-shadow: inset 0 0 0 2px #8ea2ff; }
 .gutter, .output { margin: 0; padding: 16px 0; font: 13px/1.6 var(--mono); white-space: pre; tab-size: 2; }
 .gutter { position: sticky; inset-inline-start: 0; padding-block: 16px 16px; padding-inline: 16px 12px; text-align: end; color: var(--code-muted); background: var(--code-bg); border-inline-end: 1px solid var(--code-line); user-select: none; }
 .output { padding-inline-start: 16px; padding-inline-end: 16px; color: var(--code-ink); min-height: auto; resize: none; display: block; width: auto; }
@@ -724,7 +724,7 @@ main > section.hero { padding: 44px 0 48px; }
 }
 .fmt-title { margin: 6px 8px 8px; font: 600 13px var(--sans); }
 .fmt-extra { display: flex; align-items: center; gap: 8px; width: 100%; padding: 8px 10px; margin-bottom: 4px; font: 600 14px var(--sans); color: var(--ink); background: color-mix(in srgb, var(--accent) 8%, var(--surface)); border: 1px solid var(--line); border-radius: var(--r); cursor: pointer; text-align: start; }
-.fmt-extra:hover, .fmt-extra:focus-visible { border-color: var(--accent); outline: none; }
+.fmt-extra:hover, .fmt-extra:focus-visible { border-color: var(--accent); outline: 2px solid transparent; }
 .fmt-headrow { display: flex; justify-content: space-between; padding: 6px 10px 4px; font: 700 10px/1 var(--sans); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
 .fmt-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 8px; padding-block: 3px 3px; padding-inline: 10px 4px; border-radius: var(--r); }
 .fmt-row:hover, .fmt-row:focus-within { background: color-mix(in srgb, var(--accent) 8%, transparent); }
@@ -733,7 +733,7 @@ main > section.hero { padding: 44px 0 48px; }
 .fmt-row small { font: 11px var(--mono); color: var(--muted); }
 .fmt-acts { display: inline-flex; gap: 2px; }
 .fmt-btn { display: grid; place-items: center; width: 30px; height: 28px; padding: 0; color: var(--ink); background: transparent; border: 1px solid transparent; border-radius: var(--r); cursor: pointer; }
-.fmt-btn:hover:not(:disabled), .fmt-btn:focus-visible { border-color: var(--accent); color: var(--accent); outline: none; }
+.fmt-btn:hover:not(:disabled), .fmt-btn:focus-visible { border-color: var(--accent); color: var(--accent); outline: 2px solid transparent; }
 .fmt-btn:disabled { opacity: .25; cursor: not-allowed; }
 
 /* Avisos flotantes */
@@ -1145,7 +1145,7 @@ main > section.hero { min-height: calc(100svh - var(--top-h)); padding: 32px 0 4
 #tabla, #how, #faq { scroll-margin-top: var(--top-h); }
 
 /* =====================================================================
-   Alto contraste (data-theme="high-contrast", como en LUZ): tercer tema (botón de la cabecera) y automático con prefers-contrast: more.
+   Alto contraste (data-theme="high-contrast", como en LUZ): tercer modo de <luz-theme-mode> y automático con prefers-contrast: more.
    Fondo negro, texto blanco, bordes blancos y acento amarillo; todo por encima de 7:1.
    ===================================================================== */
 :root[data-theme="high-contrast"] {

@@ -140,6 +140,8 @@ export default {
   "Filtrar campos": "Filter fields",
   "MockData, inicio": "MockData, home",
   "Principal": "Main",
+  "Ningún dato coincide.": "No data matches.",
+  "Filtrar el perfil": "Filter the profile",
   "Tema": "Theme",
   "Automático": "Automatic",
   "Claro": "Light",

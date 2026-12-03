@@ -140,6 +140,8 @@ export default {
   "Filtrar campos": "تصفية الحقول",
   "MockData, inicio": "MockData، الصفحة الرئيسية",
   "Principal": "الرئيسية",
+  "Ningún dato coincide.": "لا توجد بيانات مطابقة.",
+  "Filtrar el perfil": "تصفية الملف الشخصي",
   "Tema": "السمة",
   "Automático": "تلقائي",
   "Claro": "فاتح",
