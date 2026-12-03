@@ -9,6 +9,13 @@ const out = (id) => exporterById(id).serialize(rows, { columns, table: 't' });
 test('CSV entrecomilla comas y comillas', () => {
   assert.equal(out('csv'), 'a,b\r\n"x,""y""",\r\n' + "o'k <&>,3\r\n");
 });
+test('CSV y TSV neutralizan fórmulas salvo con escapeFormulas: false', () => {
+  const f = [{ a: '=CMD|calc!A1', b: '-3' }, { a: '@SUM(1)', b: -3 }];
+  assert.equal(exporterById('csv').serialize(f, { columns }), "a,b\r\n'=CMD|calc!A1,-3\r\n'@SUM(1),-3\r\n");
+  assert.equal(exporterById('csv-es').serialize(f, { columns }), "a;b\r\n'=CMD|calc!A1;-3\r\n'@SUM(1);-3\r\n");
+  assert.equal(exporterById('tsv').serialize(f, { columns }), "a\tb\n'=CMD|calc!A1\t-3\n'@SUM(1)\t-3\n");
+  assert.equal(exporterById('csv').serialize(f, { columns, escapeFormulas: false }), 'a,b\r\n=CMD|calc!A1,-3\r\n@SUM(1),-3\r\n');
+});
 test('SQL escapa comillas y usa NULL', () => {
   assert.match(out('sql'), /\('x,"y"', NULL\)/);
   assert.match(out('sql'), /\('o''k <&>', 3\)/);

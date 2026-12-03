@@ -1,14 +1,17 @@
 // CSV para Excel en español: punto y coma como separador y coma decimal.
-const cell = (v) => {
+import { neutralize } from './formula.js';
+
+const cell = (v, safe) => {
   if (v === null || v === undefined) return '';
-  const s = typeof v === 'number' ? String(v).replace('.', ',') : String(v);
+  let s = typeof v === 'number' ? String(v).replace('.', ',') : String(v);
+  if (safe && typeof v === 'string') s = neutralize(s);
   return /[";\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
 };
 const EOL = '\r\n';
 
-function chunk(rows, { columns }, first) {
-  const out = first ? [columns.map(cell).join(';')] : [];
-  for (const r of rows) out.push(columns.map((c) => cell(r[c])).join(';'));
+function chunk(rows, { columns, escapeFormulas = true }, first) {
+  const out = first ? [columns.map((c) => cell(c, escapeFormulas)).join(';')] : [];
+  for (const r of rows) out.push(columns.map((c) => cell(r[c], escapeFormulas)).join(';'));
   return out.length ? out.join(EOL) + EOL : '';
 }
 
