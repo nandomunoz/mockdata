@@ -27,8 +27,9 @@ export function aggregate(op, values) {
   const nums = values.filter(isNum);
   if (op === 'sum') return round(nums.reduce((a, b) => a + b, 0), 2);
   if (nums.length === 0) return null;
-  if (op === 'min') return Math.min(...nums);
-  if (op === 'max') return Math.max(...nums);
+  // reduce y no Math.min(...nums): con muchos hijos, el spread desborda la pila.
+  if (op === 'min') return nums.reduce((a, b) => (b < a ? b : a));
+  if (op === 'max') return nums.reduce((a, b) => (b > a ? b : a));
   return round(nums.reduce((a, b) => a + b, 0) / nums.length, 2);
 }
 
