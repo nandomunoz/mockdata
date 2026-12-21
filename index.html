@@ -1,13 +1,13 @@
 <!doctype html>
-<html lang="es"><head>
+<html lang="es" data-theme="oslo" data-tone="azul"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>MockData · Generador de datos ficticios para QA</title>
 <meta name="description" content="Generador gratuito de datos ficticios para QA: DNI, SSN, IBAN, teléfonos y perfiles de 14 países en 20 formatos, en tu navegador y sin datos reales.">
 <meta name="author" content="Nando Muñoz">
 <meta name="color-scheme" content="light dark">
-<meta name="theme-color" content="#f3f0e8" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#121318" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#0f2f6b" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0a1a3d" media="(prefers-color-scheme: dark)">
 <link rel="canonical" href="https://nandomunoz.com/mockdata/">
 <link rel="alternate" hreflang="es" href="https://nandomunoz.com/mockdata/">
 <link rel="alternate" hreflang="en" href="https://nandomunoz.com/mockdata/?lang=en">
@@ -16,6 +16,7 @@
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="assets/icon-512.png" type="image/png" sizes="512x512">
 <link rel="apple-touch-icon" href="assets/icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
 <!-- Vista previa al compartir: Open Graph (Facebook, LinkedIn, WhatsApp, Telegram, Slack, TikTok) y X/Twitter -->
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="MockData">
@@ -157,8 +158,9 @@
 }
 </script>
 <script>
-  // Tema elegido por el usuario (si lo hay) antes de pintar; si no, se sigue al sistema.
-  // <luz-theme-mode> lo guarda en «luz-theme»; la clave anterior de MockData («mockdata-theme») se migra una vez.
+  // Modo de color antes de pintar (como theme-boot.js de LUZ): el elegido por el usuario o, si no hay, el del sistema.
+  // Va en data-mode; data-theme="oslo" se queda. <luz-theme-mode> lo guarda en «luz-theme»; la clave anterior de
+  // MockData («mockdata-theme») se migra una vez.
   try {
     let t = localStorage.getItem('luz-theme');
     const old = localStorage.getItem('mockdata-theme');
@@ -166,16 +168,18 @@
       localStorage.removeItem('mockdata-theme');
       if (!t) { t = old === 'contrast' ? 'high-contrast' : old; if (t === 'light' || t === 'dark' || t === 'high-contrast') localStorage.setItem('luz-theme', t); }
     }
-    if (t === 'light' || t === 'dark' || t === 'high-contrast') document.documentElement.dataset.theme = t;
-  } catch (e) {}
+    if (t !== 'light' && t !== 'dark' && t !== 'high-contrast') t = null;
+    const mq = (q) => window.matchMedia && matchMedia(q).matches;
+    document.documentElement.dataset.mode = t || (mq('(prefers-contrast: more)') ? 'high-contrast' : mq('(prefers-color-scheme: dark)') ? 'dark' : 'light');
+  } catch (e) { document.documentElement.dataset.mode = 'light'; }
 </script>
-<!-- LUZ (tokens y componentes), el puente que deja los elementos de MockData como estaban, el tema de MockData y site.css. Orden importante. -->
+<!-- LUZ (tokens y componentes), el puente que deja los elementos de MockData como estaban, el tema Oslo de LUZ y site.css. Orden importante. -->
 <link rel="stylesheet" href="assets/vendor/luz/tokens/dist/luz-tokens.min.css">
 <link rel="stylesheet" href="assets/vendor/luz/core/dist/luz.min.css">
 <link rel="stylesheet" href="assets/css/luz-bridge.css?v=1">
-<link rel="stylesheet" href="assets/css/theme.css?v=1">
-<link rel="stylesheet" href="assets/css/site.css?v=0.13.0">
-<script type="module" src="src/ui/main.js?v=0.13.0"></script>
+<link rel="stylesheet" href="assets/css/oslo.css?v=1">
+<link rel="stylesheet" href="assets/css/site.css?v=0.14.0">
+<script type="module" src="src/ui/main.js?v=0.14.0"></script>
 </head>
 <body>
 <a class="luz-skip-link" href="#search" data-i18n>Saltar al generador</a>
