@@ -36,7 +36,8 @@ jobs:
       - name: Preparar el sitio
         run: |
           mkdir -p _site
-          cp -r index.html assets src schemas LICENSE robots.txt sitemap.xml .nojekyll _site/
+          cp -r index.html manifest.webmanifest sw.js assets src schemas LICENSE robots.txt sitemap.xml .nojekyll _site/
+          node scripts/build-sw.js _site
       - uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b # v5
       - uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3
         with:

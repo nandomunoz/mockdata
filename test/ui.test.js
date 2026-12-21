@@ -38,6 +38,6 @@ test('index.html: los web components y LUZ están conectados', () => {
   assert.match(html, /<md-field-search class="search">/);
   assert.equal((html.match(/<md-record /g) || []).length, 2);
   assert.match(html, /<luz-theme-mode inline>/);
-  assert.match(html, /luz\.min\.css[\s\S]*luz-bridge\.css[\s\S]*theme\.css[\s\S]*site\.css/);
+  assert.match(html, /luz\.min\.css[\s\S]*luz-bridge\.css[\s\S]*oslo\.css[\s\S]*site\.css/);
   assert.ok(!html.includes('data-close'), 'los diálogos legales se cierran con commandfor/command');
 });

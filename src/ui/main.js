@@ -1591,7 +1591,8 @@ function downloadConfig() {
 
 // ---------- tema y menú ----------
 // El tema (Automático, Claro, Oscuro, Alto contraste) lo gestiona <luz-theme-mode> de LUZ: lo recuerda en localStorage
-// («luz-theme»), sigue prefers-color-scheme y prefers-contrast mientras esté en Automático y pone data-theme en <html>.
+// («luz-theme»), sigue prefers-color-scheme y prefers-contrast mientras esté en Automático y pone data-mode en <html>
+// (data-theme="oslo" se queda: es el tema de LUZ que usa la página).
 // Su botón y su etiqueta se calculan al cambiar; al cambiar de idioma hay que pedirle que los recalcule.
 const themeMode = () => document.querySelector('luz-theme-mode');
 const refreshThemeMode = () => themeMode()?.refresh?.();
@@ -1961,3 +1962,8 @@ function init() {
 }
 
 init();
+
+// Aplicación instalable y sin conexión (sw.js). Solo en https: en local (http) no se registra, para no servir copias viejas mientras se edita.
+if ('serviceWorker' in navigator && location.protocol === 'https:') {
+  navigator.serviceWorker.register('./sw.js').catch(() => {});
+}
