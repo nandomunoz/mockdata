@@ -133,7 +133,7 @@
      "name": "¿Qué pasa con mis datos?",
      "acceptedAnswer": {
       "@type": "Answer",
-      "text": "No se envía nada. La página genera los datos en tu navegador, no usa cookies y no hace peticiones a terceros: ni analítica, ni fuentes externas. Solo el tema y tus últimos ajustes se guardan en este navegador para recuperarlos al volver, y puedes borrarlos en «Privacidad y cookies», al pie. Como en cualquier web, el alojamiento (GitHub Pages) recibe la IP de la visita."
+      "text": "Tus datos no se envían. La página genera los datos en tu navegador, no usa cookies ni fuentes externas. Solo cuenta las visitas con Cloudflare Web Analytics, sin cookies y sin ver los datos que generas. Solo el tema y tus últimos ajustes se guardan en este navegador para recuperarlos al volver, y puedes borrarlos en «Privacidad y cookies», al pie. Como en cualquier web, el alojamiento (GitHub Pages) recibe la IP de la visita."
      }
     },
     {
@@ -463,7 +463,7 @@
     <details><summary data-i18n>¿Por qué salen los mismos datos al recargar?</summary><p data-i18n>Porque la semilla es la misma, y es a propósito: así un fallo se puede reproducir. Para otro valor pulsa «Otro valor» en Dato, el botón de recargar en Perfil o el dado junto a la semilla en la Tabla de datos.</p></details>
     <details><summary data-i18n>¿Cómo comparto exactamente los mismos datos?</summary><p data-i18n-html>«Copiar enlace» crea un enlace que reproduce la configuración y los datos en otro navegador. «Config CLI» descarga un JSON para <code>node bin/mockdata.js --config</code>: con la misma semilla la terminal da los mismos bytes que la web.</p></details>
     <details><summary data-i18n>¿Es gratis? ¿Hay límites?</summary><p data-i18n>Sí, es gratis. En la web, cada lote admite hasta 10.000 filas y «Descargar todo» llega a 1.000.000 de registros, generados en segundo plano sin bloquear la página. En la terminal no hay límite: la salida va por trozos con memoria constante.</p></details>
-    <details><summary data-i18n>¿Qué pasa con mis datos?</summary><p data-i18n>No se envía nada. La página genera los datos en tu navegador, no usa cookies y no hace peticiones a terceros: ni analítica, ni fuentes externas. Solo el tema y tus últimos ajustes se guardan en este navegador para recuperarlos al volver, y puedes borrarlos en «Privacidad y cookies», al pie. Como en cualquier web, el alojamiento (GitHub Pages) recibe la IP de la visita.</p></details>
+    <details><summary data-i18n>¿Qué pasa con mis datos?</summary><p data-i18n>Tus datos no se envían. La página genera los datos en tu navegador, no usa cookies ni fuentes externas. Solo cuenta las visitas con Cloudflare Web Analytics, sin cookies y sin ver los datos que generas. Solo el tema y tus últimos ajustes se guardan en este navegador para recuperarlos al volver, y puedes borrarlos en «Privacidad y cookies», al pie. Como en cualquier web, el alojamiento (GitHub Pages) recibe la IP de la visita.</p></details>
     <details><summary data-i18n>¿Hay atajos de teclado?</summary><p data-i18n-html><kbd>Ctrl</kbd> <kbd>K</kbd> (<kbd>⌘</kbd> <kbd>K</kbd> en Mac) lleva al buscador; <kbd>↑</kbd> <kbd>↓</kbd> recorren las sugerencias, <kbd>↵</kbd> elige y <kbd>Esc</kbd> cierra; con el buscador vacío, <kbd>Retroceso</kbd> quita el campo elegido. En la ficha de una fila, <kbd>←</kbd> <kbd>→</kbd> pasan a la anterior o la siguiente.</p></details>
     <details><summary data-i18n>¿Necesito una cuenta?</summary><p data-i18n>No. No hay registro, ni instalación, ni clave de API.</p></details>
   </div>
@@ -548,8 +548,8 @@
       <button type="button" class="x" commandfor="privacy-dialog" command="close" aria-label="Cerrar" data-i18n-attr="aria-label"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg></button>
     </div>
     <div class="legal-body">
-      <h3 data-i18n>Sin cookies y sin datos personales</h3>
-      <p data-i18n>Esta página no usa cookies, ni analítica, ni recursos de terceros, y no recoge datos personales. Los datos se generan en tu navegador y no se envían a ningún servidor.</p>
+      <h3 data-i18n>Sin cookies y sin pedirte datos</h3>
+      <p data-i18n>Esta página no usa cookies ni te pide datos personales. Los datos se generan en tu navegador y no se envían a ningún servidor.</p>
       <h3 data-i18n>Lo que se guarda en tu navegador</h3>
       <p data-i18n-html>Solo unas preferencias, en el almacenamiento local (<code>localStorage</code>) de este navegador y para que la página te las recuerde al volver:</p>
       <ul>
@@ -560,6 +560,9 @@
       </ul>
       <p data-i18n>No caducan solas y nadie más las lee. Puedes borrarlas aquí; si vuelves a cambiar el tema o los ajustes, se guardarán de nuevo.</p>
       <p><button type="button" class="btn sm" id="forget-settings" data-i18n>Olvidar mis ajustes</button></p>
+      <h3 data-i18n>Contar las visitas</h3>
+      <p data-i18n>Cuenta las visitas con Cloudflare Web Analytics, que recibe la dirección IP y los datos técnicos de cada visita, no usa cookies y no ve los datos que generas.</p>
+      <p><a href="https://nandomunoz.com/privacidad/" data-i18n>Política de privacidad de nandomunoz.com</a></p>
       <h3 data-i18n>Alojamiento</h3>
       <p data-i18n>Como cualquier web, el servicio que aloja la página (GitHub Pages) recibe la dirección IP y los datos técnicos de cada visita para servirla y protegerla. Esta página no accede a esos datos.</p>
     </div>
@@ -617,4 +620,6 @@
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
 
+<!-- Cloudflare Web Analytics: cuenta visitas sin cookies. Se explica en https://nandomunoz.com/privacidad/ -->
+<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "55fcee8c36a04be1a109143abdf4fd49"}'></script>
 </body></html>
